@@ -23,6 +23,9 @@
 }
 
 .map {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
   grid-area: map;
   min-height: 320px;
 }

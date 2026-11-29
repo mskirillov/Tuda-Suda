@@ -1,0 +1,73 @@
+.frame {
+  position: relative;
+  flex: 1;
+  min-height: 280px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.status {
+  position: relative;
+  display: grid;
+  min-height: 280px;
+  align-items: center;
+  margin: 0;
+  padding: 1rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.marker {
+  min-width: 2.125rem;
+  min-height: 2.125rem;
+  padding: 0.25rem 0.5rem;
+  transform: translate(-50%, -100%);
+  border: 2px solid white;
+  border-radius: 999px;
+  background: var(--green);
+  color: white;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.marker[aria-pressed='true'] {
+  background: var(--yellow);
+  color: var(--green);
+}
+
+.marker:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 2px;
+}
+
+.userLocation {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  transform: translate(-50%, -50%);
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #2473e4;
+  box-shadow: 0 0 0 4px rgb(36 115 228 / 30%);
+  pointer-events: none;
+}
+
+.hint {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
