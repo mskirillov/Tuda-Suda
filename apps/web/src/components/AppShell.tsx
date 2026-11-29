@@ -1,3 +1,17 @@
+import Link from 'next/link';
+import { UserMenu } from '@/components/auth/UserMenu';
+import styles from './AppShell.module.css';
+
 export function AppShell({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+  return (
+    <div className={styles.shell}>
+      <header className={styles.header}>
+        <Link href="/" className={styles.logo}>
+          Туда<span>·</span>Сюда
+        </Link>
+        <UserMenu />
+      </header>
+      <div className={styles.content}>{children}</div>
+    </div>
+  );
 }
