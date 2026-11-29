@@ -1,0 +1,128 @@
+.list,
+.items {
+  display: grid;
+  gap: 8px;
+}
+
+.list {
+  margin-top: 12px;
+}
+
+.list > p,
+.items,
+.name {
+  margin: 0;
+}
+
+.items {
+  padding: 0;
+  list-style: none;
+}
+
+.items > li {
+  min-width: 0;
+  scroll-margin-block-start: 60px;
+}
+
+.cityForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.cityForm input {
+  min-width: 0;
+}
+
+.card {
+  position: relative;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.card:hover {
+  border-color: var(--focus);
+}
+
+.selected {
+  border-color: var(--yellow);
+  box-shadow: 0 0 0 1px var(--yellow);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.name {
+  font-size: 15px;
+}
+
+.select {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-weight: 700;
+  text-align: start;
+  cursor: pointer;
+}
+
+.select::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  content: '';
+}
+
+.select:focus-visible {
+  outline: none;
+}
+
+.select:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.rating {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.meta,
+.description {
+  font-size: 13px;
+}
+
+.meta {
+  color: var(--muted);
+}
+
+.description {
+  margin: 8px 0 0;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.badges span {
+  padding: 2px 6px;
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.actions {
+  position: relative;
+  margin-top: 8px;
+}
