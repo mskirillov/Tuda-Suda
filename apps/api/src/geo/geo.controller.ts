@@ -1,9 +1,10 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
 import {
   ImportPlacesSchema,
   type ImportPlacesBody,
 } from '@tuda-suda/contracts';
 import { z } from 'zod';
+import { JwtGuard } from '../auth/jwt.guard';
 import { ZodPipe } from '../common/zod.pipe';
 import { GeocoderService } from './geocoder.service';
 import { YandexSearchService } from './yandex-search.service';
@@ -25,6 +26,7 @@ export class GeoController {
   }
 
   @Post('import')
+  @UseGuards(JwtGuard)
   importPlaces(@Body(new ZodPipe(ImportPlacesSchema)) body: ImportPlacesBody) {
     return this.search.importPlaces(body);
   }
