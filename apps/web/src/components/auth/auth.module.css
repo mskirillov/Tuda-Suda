@@ -1,0 +1,89 @@
+.page {
+  display: grid;
+  align-items: start;
+  justify-items: center;
+  padding: clamp(24px, 7vh, 72px) 16px;
+}
+
+.panel {
+  width: min(100%, 27rem);
+  padding: clamp(16px, 5vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.panel h1 {
+  margin: 0 0 18px;
+  font-size: 1.5rem;
+}
+
+.form,
+.field {
+  display: grid;
+  gap: 12px;
+}
+
+.field {
+  gap: 4px;
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field p,
+.form > p {
+  margin: 0;
+}
+
+.field input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+.alternative {
+  margin: 16px 0 0;
+  color: var(--muted);
+}
+
+.alternative a {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.menu {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.userName {
+  overflow: hidden;
+  color: #fff;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menuAction {
+  flex-shrink: 0;
+  padding: 5px 9px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.menuAction:hover {
+  color: var(--yellow);
+}
+
+.menuAction:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 2px;
+}
