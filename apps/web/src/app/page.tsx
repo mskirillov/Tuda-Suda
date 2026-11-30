@@ -1,5 +1,4 @@
 import { ChatPanel } from '@/components/chat/ChatPanel';
-import { Filters } from '@/components/filters/Filters';
 import { YandexMap } from '@/components/map/YandexMap';
 import { PlaceList } from '@/components/places/PlaceList';
 import styles from './page.module.css';
@@ -17,7 +16,6 @@ export default function HomePage() {
       </section>
       <section className={styles.places} aria-labelledby="places-title">
         <h2 id="places-title">Места</h2>
-        <Filters />
         <PlaceList />
       </section>
     </main>
