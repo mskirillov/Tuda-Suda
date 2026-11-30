@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
+import type { SearchPlacesParams } from '@tuda-suda/contracts';
+import { Filters } from '@/components/filters/Filters';
 import { geocode } from '@/lib/api/geo';
 import { searchPlaces } from '@/lib/api/places';
 import { useMapStore } from '@/stores/mapStore';
@@ -9,6 +11,7 @@ import styles from './places.module.css';
 
 const DEFAULT_CITY = 'Екатеринбург';
 const PLACES_LIMIT = 20;
+const FILTERS_LIMIT = 30;
 
 export function PlaceList() {
   const places = useMapStore((state) => state.places);
@@ -19,6 +22,7 @@ export function PlaceList() {
   const [city, setCity] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [resultMode, setResultMode] = useState<'city' | 'filters'>('city');
   const requestVersion = useRef(0);
   const items = useRef(new Map<string, HTMLLIElement>());
 
@@ -55,7 +59,7 @@ export function PlaceList() {
     }
   }, [selectedId]);
 
-  async function handleCitySubmit(event: FormEvent<HTMLFormElement>) {
+  function handleCitySubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const query = city.trim();
     if (query.length < 2) {
@@ -63,26 +67,30 @@ export function PlaceList() {
       return;
     }
 
+    void runPlaceSearch({ city: query, limit: PLACES_LIMIT });
+  }
+
+  async function runPlaceSearch(params: SearchPlacesParams) {
     const version = ++requestVersion.current;
     setLoading(true);
     setError(null);
 
     try {
-      const point = await geocode(query);
+      const point = params.city ? await geocode(params.city) : undefined;
       if (version !== requestVersion.current) return;
 
-      const results = await searchPlaces({ city: query, limit: PLACES_LIMIT });
+      const results = await searchPlaces(params);
       if (version !== requestVersion.current) return;
 
+      setResultMode(params.city ? 'city' : 'filters');
       setPlaces(results);
-      if (results.length === 0) {
+      if (results.length === 0 && point) {
         setCenter({ lat: point.lat, lon: point.lon }, 12);
       }
     } catch (reason: unknown) {
       if (version === requestVersion.current) {
-        setError(
-          reason instanceof Error ? reason.message : 'Не удалось найти город',
-        );
+        const fallback = params.city ? 'Не удалось найти город' : 'Не удалось найти места';
+        setError(reason instanceof Error ? reason.message : fallback);
       }
     } finally {
       if (version === requestVersion.current) setLoading(false);
@@ -99,7 +107,7 @@ export function PlaceList() {
     <div className={styles.list}>
       <form
         className={styles.cityForm}
-        onSubmit={(event) => void handleCitySubmit(event)}
+        onSubmit={handleCitySubmit}
       >
         <input
           aria-label="Город"
@@ -114,6 +122,18 @@ export function PlaceList() {
           Найти
         </button>
       </form>
+      <Filters
+        loading={loading}
+        onApply={(filters) => {
+          const { center } = useMapStore.getState();
+          void runPlaceSearch({
+            ...filters,
+            lat: center.lat,
+            lon: center.lon,
+            limit: FILTERS_LIMIT,
+          });
+        }}
+      />
       {error && (
         <p className="error" role="alert">
           {error}
@@ -126,7 +146,9 @@ export function PlaceList() {
       )}
       {!loading && !error && places.length === 0 && (
         <p className="muted" role="status">
-          Мест пока нет. Попробуйте выбрать другой город.
+          {resultMode === 'filters'
+            ? 'Ничего не нашли. Попробуйте ослабить фильтры.'
+            : 'Мест пока нет. Попробуйте выбрать другой город.'}
         </p>
       )}
       {places.length > 0 && (
