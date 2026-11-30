@@ -52,4 +52,18 @@ export class PlacesService {
     const row = await this.prisma.place.findUnique({ where: { id } });
     return row ? toPlaceDto(row) : null;
   }
+
+  async findByIds(ids: string[]): Promise<Place[]> {
+    if (ids.length === 0) return [];
+
+    const rows = await this.prisma.place.findMany({
+      where: { id: { in: ids } },
+    });
+    const byId = new Map(rows.map((row) => [row.id, row]));
+
+    return ids.flatMap((id) => {
+      const row = byId.get(id);
+      return row ? [toPlaceDto(row)] : [];
+    });
+  }
 }

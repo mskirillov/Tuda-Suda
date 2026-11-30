@@ -14,6 +14,7 @@ model Place {
   kidsFriendly Boolean?
   description  String?
   source       String   @default("seed")
+  embedding    Unsupported("vector(1536)")?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
