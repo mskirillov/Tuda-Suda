@@ -7,6 +7,7 @@ import {
   type SemanticSearchParams,
 } from '@tuda-suda/contracts';
 import { Filters } from '@/components/filters/Filters';
+import { AddToTripButton } from '@/components/trips/AddToTripButton';
 import { geocode } from '@/lib/api/geo';
 import { searchPlaces, semanticSearch } from '@/lib/api/places';
 import { useMapStore } from '@/stores/mapStore';
@@ -217,6 +218,11 @@ export function PlaceList() {
                 place={place}
                 selected={place.id === selectedId}
                 onSelect={handleSelect}
+                actions={
+                  place.id === selectedId ? (
+                    <AddToTripButton placeId={place.id} />
+                  ) : undefined
+                }
               />
             </li>
           ))}
