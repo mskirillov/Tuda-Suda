@@ -24,6 +24,9 @@ export function UserMenu() {
           <span className={styles.userName} title={user.name}>
             {user.name}
           </span>
+          <Link className={styles.menuAction} href="/trips">
+            Поездки
+          </Link>
           <button className={styles.menuAction} type="button" onClick={signOut}>
             Выйти
           </button>
