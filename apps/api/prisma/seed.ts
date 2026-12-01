@@ -220,24 +220,32 @@ const places: SeedPlace[] = [
 const prisma = new PrismaClient();
 
 async function seedPlaces(): Promise<void> {
-  const operations = places.map(({ externalId, ...place }) => {
-    const data = {
-      cuisine: [],
-      avgCheck: null,
-      accessible: null,
-      kidsFriendly: null,
-      description: null,
-      ...place,
-      source: 'seed',
-    };
+  const rows = places.map((place) => ({
+    cuisine: [],
+    avgCheck: null,
+    accessible: null,
+    kidsFriendly: null,
+    description: null,
+    ...place,
+    source: 'seed',
+  }));
 
-    return prisma.place.upsert({
+  if (process.argv.includes('--missing-only')) {
+    const { count } = await prisma.place.createMany({
+      data: rows,
+      skipDuplicates: true,
+    });
+    console.log(`Добавлено стартовых мест: ${count}`);
+    return;
+  }
+
+  const operations = rows.map(({ externalId, ...data }) =>
+    prisma.place.upsert({
       where: { externalId },
       create: { ...data, externalId },
       update: data,
-    });
-  });
-
+    }),
+  );
   await prisma.$transaction(operations);
   console.log(`Готово. Стартовых мест: ${places.length}`);
 }

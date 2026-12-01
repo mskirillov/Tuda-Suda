@@ -12,6 +12,7 @@ services:
     environment: *postgres-env
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./infra/db/init.sql:/docker-entrypoint-initdb.d/01-vector.sql:ro
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 5s
@@ -32,6 +33,8 @@ services:
       OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
       LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
+      RAG_AUTO_INDEX: ${RAG_AUTO_INDEX:-true}
+      SEED_DEMO_PLACES: ${SEED_DEMO_PLACES:-false}
       YANDEX_GEOCODER_KEY: ${YANDEX_GEOCODER_KEY:-}
       YANDEX_SEARCH_KEY: ${YANDEX_SEARCH_KEY:-}
     depends_on:

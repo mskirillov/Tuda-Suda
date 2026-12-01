@@ -7,6 +7,7 @@ import { PlacesModule } from './places/places.module';
 import { GeoModule } from './geo/geo.module';
 import { ChatModule } from './chat/chat.module';
 import { RagModule } from './rag/rag.module';
+import { RagIndexWorker } from './rag/rag-index.worker';
 import { AuthModule } from './auth/auth.module';
 import { TripsModule } from './trips/trips.module';
 
@@ -22,6 +23,6 @@ import { TripsModule } from './trips/trips.module';
     TripsModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [AppService, RagIndexWorker],
 })
 export class AppModule {}
