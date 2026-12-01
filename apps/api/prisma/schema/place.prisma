@@ -19,5 +19,7 @@ model Place {
   createdAt               DateTime                     @default(now())
   updatedAt               DateTime                     @updatedAt
 
+  trips                   TripPlace[]
+
   @@index([city, category])
 }
