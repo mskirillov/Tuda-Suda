@@ -4,7 +4,10 @@ import type { Place as PlaceRow } from '@prisma/client';
 import {
   CATEGORY_LABELS,
   PlaceCategorySchema,
+  isWorkplaceQuery,
+  workplaceRequirements,
   type Place,
+  type SearchPlacesQuery,
   type SemanticSearchQuery,
 } from '@tuda-suda/contracts';
 import { PlacesService } from '../places/places.service';
@@ -24,7 +27,39 @@ type PlaceToIndex = Pick<
 >;
 
 const INDEX_BATCH_SIZE = 50;
+const MAX_COSINE_DISTANCE = 0.7;
+const NEAR_DEGREES = 0.15;
 const StoredCategorySchema = PlaceCategorySchema.catch('other');
+
+type RagSearchQuery = SemanticSearchQuery &
+  Omit<SearchPlacesQuery, keyof SemanticSearchQuery>;
+
+function placeFilters(query: RagSearchQuery): Prisma.Sql[] {
+  const { city, lat, lon, category, cuisine, maxBudget, minRating } = query;
+  const filters: Prisma.Sql[] = [];
+
+  if (city) {
+    filters.push(
+      Prisma.sql`lower(city COLLATE "und-x-icu") = lower(${city}::text COLLATE "und-x-icu")`,
+    );
+  } else if (lat !== undefined && lon !== undefined) {
+    filters.push(
+      Prisma.sql`lat BETWEEN ${lat - NEAR_DEGREES} AND ${lat + NEAR_DEGREES}`,
+      Prisma.sql`lon BETWEEN ${lon - NEAR_DEGREES} AND ${lon + NEAR_DEGREES}`,
+    );
+  }
+  if (category) filters.push(Prisma.sql`category = ${category}`);
+  if (cuisine)
+    filters.push(Prisma.sql`${cuisine.toLowerCase()} = ANY(cuisine)`);
+  if (maxBudget !== undefined) {
+    filters.push(Prisma.sql`"avgCheck" <= ${maxBudget}`);
+  }
+  if (minRating !== undefined) filters.push(Prisma.sql`rating >= ${minRating}`);
+  if (query.accessible) filters.push(Prisma.sql`accessible IS TRUE`);
+  if (query.kidsFriendly) filters.push(Prisma.sql`"kidsFriendly" IS TRUE`);
+
+  return filters;
+}
 
 function placeText(place: PlaceToIndex): string {
   const category = StoredCategorySchema.parse(place.category);
@@ -79,27 +114,51 @@ export class RagService {
     }
   }
 
-  async search({ q, city, limit }: SemanticSearchQuery): Promise<Place[]> {
+  async search(query: RagSearchQuery): Promise<Place[]> {
+    const { q, limit } = query;
+    const filters = placeFilters(query);
+    if (isWorkplaceQuery(q)) {
+      const { required, forbidden } = workplaceRequirements(q);
+      const details = Prisma.sql`concat_ws('. ', name, description) COLLATE "und-x-icu"`;
+      const conditions = [
+        ...filters,
+        ...required.map(({ source }) => Prisma.sql`${details} ~* ${source}`),
+        ...forbidden.map(({ source }) => Prisma.sql`${details} !~* ${source}`),
+      ];
+      const rows = await this.prisma.$queryRaw<{ id: string }[]>`
+        SELECT id FROM "Place"
+        WHERE ${Prisma.join(conditions, ' AND ')}
+        ORDER BY rating DESC NULLS LAST, id
+        LIMIT ${limit}
+      `;
+      return this.places.findByIds(rows.map(({ id }) => id));
+    }
+
     const [embedding] = await this.embeddings.embed([q]);
     const vector = toVector(embedding);
-
-    // Rank the whole city pool so the global HNSW scan cannot miss city matches.
-    const rows = city
-      ? await this.prisma.$queryRaw<{ id: string }[]>`
-          WITH city_places AS MATERIALIZED (
+    const distance = Prisma.sql`embedding <=> ${vector}::vector`;
+    // Rank all places in a filtered pool so the global HNSW scan cannot miss matches.
+    const scopedPool = filters.length
+      ? Prisma.sql`
+          WITH scoped_places AS MATERIALIZED (
             SELECT id, embedding FROM "Place"
-            WHERE embedding IS NOT NULL AND lower(city) = lower(${city})
-          )
-          SELECT id FROM city_places
-          ORDER BY embedding <=> ${vector}::vector
-          LIMIT ${limit}
-        `
-      : await this.prisma.$queryRaw<{ id: string }[]>`
-          SELECT id FROM "Place"
-          WHERE embedding IS NOT NULL
-          ORDER BY embedding <=> ${vector}::vector
-          LIMIT ${limit}
-        `;
+            WHERE embedding IS NOT NULL AND ${Prisma.join(filters, ' AND ')}
+          )`
+      : Prisma.empty;
+    const pool = filters.length
+      ? Prisma.sql`scoped_places`
+      : Prisma.sql`"Place"`;
+    const rows = await this.prisma.$queryRaw<{ id: string }[]>`
+      ${scopedPool}
+      SELECT id FROM (
+        SELECT id, ${distance} AS distance FROM ${pool}
+        WHERE embedding IS NOT NULL
+        ORDER BY distance
+        LIMIT ${limit}
+      ) AS candidates
+      WHERE distance <= ${MAX_COSINE_DISTANCE}
+      ORDER BY distance, id
+    `;
 
     return this.places.findByIds(rows.map(({ id }) => id));
   }

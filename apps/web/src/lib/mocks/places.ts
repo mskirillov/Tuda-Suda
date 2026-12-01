@@ -1,4 +1,9 @@
-import type { Place } from '@tuda-suda/contracts';
+import {
+  CATEGORY_LABELS,
+  isWorkplaceQuery,
+  workplaceRequirements,
+  type Place,
+} from '@tuda-suda/contracts';
 
 const defaults = {
   city: 'Екатеринбург',
@@ -82,4 +87,53 @@ export const MOCK_PLACES: Place[] = [
     rating: 4.9,
     description: 'Историческое здание, классическая опера и балет.',
   },
+  {
+    ...defaults,
+    id: 'm7',
+    name: 'Кофейня «Рябина» (демо)',
+    category: 'cafe',
+    address: 'ул. Пушкина, 9',
+    lat: 56.8399,
+    lon: 60.6075,
+    rating: 4.6,
+    avgCheck: 600,
+    accessible: true,
+    kidsFriendly: true,
+    description: 'Демо-заведение. Кофе, десерты и место для работы с ноутбуком.',
+  },
 ];
+
+export function searchMockPlaces(query: string, places: Place[]): Place[] {
+  if (isWorkplaceQuery(query)) {
+    const { required, forbidden } = workplaceRequirements(query);
+    return places
+      .filter(({ name, description }) => {
+        const details = [name, description].filter(Boolean).join('. ');
+        return (
+          required.every((pattern) => pattern.test(details)) &&
+          forbidden.every((pattern) => !pattern.test(details))
+        );
+      })
+      .sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1));
+  }
+
+  const words = (query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(
+    (word) => word.length >= 3 && !STOP_WORDS.has(word),
+  );
+  return places
+    .map((place) => {
+      const text = [place.name, CATEGORY_LABELS[place.category], place.description]
+        .join(' ')
+        .toLowerCase();
+      const score = words.filter((word) => text.includes(word)).length;
+      return { place, score };
+    })
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map(({ place }) => place);
+}
+
+const STOP_WORDS = new Set([
+  'где', 'для', 'ищу', 'как', 'куда', 'место', 'места', 'можно', 'найди',
+  'пожалуйста', 'покажи', 'хочу', 'что', 'чтобы', 'это',
+]);

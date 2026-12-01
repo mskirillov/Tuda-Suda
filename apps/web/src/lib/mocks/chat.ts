@@ -1,9 +1,12 @@
-import type { ChatRequest, ChatResponse } from '@tuda-suda/contracts';
-import { MOCK_PLACES } from './places';
+import { isWorkplaceQuery, type ChatRequest, type ChatResponse } from '@tuda-suda/contracts';
+import { MOCK_PLACES, searchMockPlaces } from './places';
 
 let nextConversationId = 0;
 
 function getDemoPlaces(query: string) {
+  if (isWorkplaceQuery(query)) {
+    return searchMockPlaces(query, MOCK_PLACES);
+  }
   if (query.includes('бар')) {
     return MOCK_PLACES.filter((place) => place.category === 'bar');
   }
