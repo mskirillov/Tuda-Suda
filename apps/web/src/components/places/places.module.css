@@ -126,3 +126,52 @@
   position: relative;
   margin-top: 8px;
 }
+
+.tripAction,
+.tripPicker,
+.tripOptions,
+.tripForm {
+  display: grid;
+  gap: 8px;
+}
+
+.tripAction {
+  justify-items: start;
+}
+
+.tripAction > button[aria-disabled='true'] {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.tripAction p,
+.tripOptions {
+  margin: 0;
+}
+
+.tripPicker {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.tripOptions {
+  max-height: 12rem;
+  overflow: auto;
+  padding: 2px;
+  list-style: none;
+}
+
+.tripOption {
+  width: 100%;
+  text-align: start;
+}
+
+.tripForm input {
+  min-width: 0;
+}
+
+.tripForm button {
+  justify-self: start;
+}
