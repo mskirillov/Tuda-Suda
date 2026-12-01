@@ -42,6 +42,14 @@ describe(LocalChatTools.name, () => {
     expect(searchByMeaning).not.toHaveBeenCalled();
   });
 
+  it('treats a repeated city as a filter and keeps the requirement for children', async () => {
+    const filters = { city: 'Москва', kidsFriendly: true };
+    await tools.execute('search_places', { ...filters, q: 'москва' });
+
+    expect(search).toHaveBeenCalledWith({ ...filters, limit: 10 });
+    expect(searchByMeaning).not.toHaveBeenCalled();
+  });
+
   it('passes catalog facts to the assistant alongside the description', async () => {
     search.mockResolvedValueOnce([
       {

@@ -116,9 +116,13 @@ export class LocalChatTools implements ChatTools {
         limit: Math.min(query.limit, 10),
       };
       const description =
-        userMessage && isWorkplaceQuery(userMessage) ? userMessage : q;
-      const places = description
-        ? await this.rag.search({ ...filters, q: description })
+        q?.toLowerCase() === query.city?.toLowerCase() ? undefined : q;
+      const searchText =
+        userMessage && isWorkplaceQuery(userMessage)
+          ? userMessage
+          : description;
+      const places = searchText
+        ? await this.rag.search({ ...filters, q: searchText })
         : await this.places.search(filters);
       this.logger.debug(`search_places: найдено ${places.length} мест`);
 
