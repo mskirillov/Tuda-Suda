@@ -25,12 +25,16 @@ export const TripDetailsSchema = TripSchema.extend({
 });
 export type TripDetails = z.infer<typeof TripDetailsSchema>;
 
-const DateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Дата в формате ГГГГ-ММ-ДД');
+const DateOnly = z.string().date('Дата в формате ГГГГ-ММ-ДД')
+  .refine((date) => !date.startsWith('0000-'), 'Укажите год от 0001');
 export const CreateTripSchema = z.object({
   title: z.string().trim().min(1, 'Введите название').max(80),
   city: z.string().trim().max(80).optional(),
   startDate: DateOnly.optional(),
   endDate: DateOnly.optional(),
+}).refine(({ startDate, endDate }) => !startDate || !endDate || startDate <= endDate, {
+  path: ['endDate'],
+  message: 'Дата окончания должна быть не раньше даты начала',
 });
 export type CreateTripBody = z.infer<typeof CreateTripSchema>;
 

@@ -8,6 +8,23 @@ import { apiGet, config, PlacesApiError } from './api';
 
 const PlaceListSchema = z.array(PlaceSchema);
 const city = z.string().trim().min(1).optional().describe('Город по-русски.');
+const placeFilters = {
+  city,
+  lat: z.number().min(-90).max(90).optional(),
+  lon: z.number().min(-180).max(180).optional(),
+  category: PlaceSchema.shape.category.optional(),
+  cuisine: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe('Код кухни на английском, например georgian.'),
+  maxBudget: z.number().int().positive().optional(),
+  minRating: z.number().min(0).max(5).optional(),
+  accessible: z.boolean().optional(),
+  kidsFriendly: z.boolean().optional(),
+  limit: z.number().int().min(1).max(10).optional(),
+};
 
 async function findPlaces(
   load: () => Promise<Place[]>,
@@ -36,23 +53,7 @@ function buildServer(): McpServer {
       title: 'Поиск мест по фильтрам',
       description:
         'Ищет места по городу или координатам. При необходимости передай категорию, кухню, бюджет или рейтинг.',
-      inputSchema: {
-        city,
-        lat: z.number().min(-90).max(90).optional(),
-        lon: z.number().min(-180).max(180).optional(),
-        category: PlaceSchema.shape.category.optional(),
-        cuisine: z
-          .string()
-          .trim()
-          .min(1)
-          .optional()
-          .describe('Код кухни на английском, например georgian.'),
-        maxBudget: z.number().int().positive().optional(),
-        minRating: z.number().min(0).max(5).optional(),
-        accessible: z.boolean().optional(),
-        kidsFriendly: z.boolean().optional(),
-        limit: z.number().int().min(1).max(10).optional(),
-      },
+      inputSchema: placeFilters,
     },
     (args) => findPlaces(() => apiGet('/places/search', PlaceListSchema, args)),
   );
@@ -64,9 +65,8 @@ function buildServer(): McpServer {
       description:
         'Ищет места по описанию, например «тихое кафе с видом на город». Если известен город, передай его в city.',
       inputSchema: {
+        ...placeFilters,
         q: z.string().trim().min(2).max(300),
-        city,
-        limit: z.number().int().min(1).max(10).optional(),
       },
     },
     (args) => findPlaces(() => apiGet('/rag/search', PlaceListSchema, args)),

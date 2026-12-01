@@ -5,7 +5,12 @@ import {
 } from '@nestjs/common';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { PlaceSchema, type LatLon } from '@tuda-suda/contracts';
+import {
+  PlaceSchema,
+  isWorkplaceQuery,
+  placeTheme,
+  type LatLon,
+} from '@tuda-suda/contracts';
 import type { ChatCompletionTool } from 'openai/resources/chat/completions';
 import { z } from 'zod';
 import { env } from '../config/env';
@@ -48,6 +53,7 @@ export class McpTools implements ChatTools {
     name: string,
     args: unknown,
     location?: LatLon,
+    userMessage?: string,
   ): Promise<ToolResult> {
     if (name === GEOCODE_TOOL.function.name) {
       return this.localTools.execute(name, args, location);
@@ -61,11 +67,33 @@ export class McpTools implements ChatTools {
       return { output: { error: 'Некорректные параметры инструмента' } };
     }
 
-    const query = parsed.data;
+    const query = { ...parsed.data };
+    if (name === 'search_places' || name === 'semantic_search_places') {
+      const requestText = userMessage?.trim();
+      if (
+        requestText &&
+        requestText.length <= 300 &&
+        (isWorkplaceQuery(requestText) || placeTheme(requestText))
+      ) {
+        name = 'semantic_search_places';
+        query.q = requestText;
+      } else if (
+        name === 'semantic_search_places' &&
+        typeof query.q === 'string' &&
+        typeof query.city === 'string' &&
+        query.q.trim().toLowerCase() === query.city.trim().toLowerCase()
+      ) {
+        name = 'search_places';
+        delete query.q;
+      }
+    }
     const hasCoordinates =
       typeof query.lat === 'number' && typeof query.lon === 'number';
     const argumentsWithLocation =
-      name === 'search_places' && !query.city && !hasCoordinates && location
+      (name === 'search_places' || name === 'semantic_search_places') &&
+      !query.city &&
+      !hasCoordinates &&
+      location
         ? { ...query, lat: location.lat, lon: location.lon }
         : query;
 

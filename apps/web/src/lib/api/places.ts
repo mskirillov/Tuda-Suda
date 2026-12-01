@@ -8,7 +8,7 @@ import {
 } from '@tuda-suda/contracts';
 import { z } from 'zod';
 import { USE_MOCKS } from '@/lib/config';
-import { MOCK_PLACES } from '@/lib/mocks/places';
+import { MOCK_PLACES, searchMockPlaces } from '@/lib/mocks/places';
 import { ApiError, request, toQuery } from './client';
 
 const PlaceListSchema = z.array(PlaceSchema);
@@ -67,9 +67,9 @@ export async function semanticSearch(
     return request(`/rag/search${toQuery(params)}`, PlaceListSchema);
   }
 
-  const { city, limit } = SemanticSearchQuerySchema.parse(params);
+  const { q, city, limit } = SemanticSearchQuerySchema.parse(params);
   const places = city
     ? MOCK_PLACES.filter((place) => place.city.toLowerCase() === city.toLowerCase())
     : MOCK_PLACES;
-  return places.slice(0, Math.min(3, limit));
+  return searchMockPlaces(q, places).slice(0, limit);
 }

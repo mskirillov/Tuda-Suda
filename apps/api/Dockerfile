@@ -24,4 +24,4 @@ USER node
 EXPOSE 4000
 
 ENTRYPOINT ["sh", "./docker-entrypoint.sh"]
-CMD ["sh", "-ec", "./node_modules/.bin/prisma migrate deploy && exec node dist/main.js"]
+CMD ["sh", "-ec", "./node_modules/.bin/prisma migrate deploy; if [ \"$SEED_DEMO_PLACES\" = true ]; then node --experimental-strip-types prisma/seed.ts --missing-only; fi; exec node dist/main.js"]

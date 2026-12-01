@@ -18,6 +18,10 @@ const EnvSchema = z.object({
   OPENAI_BASE_URL: z.string().url().optional(),
   LLM_MODEL: z.string().default('gpt-4o-mini'),
   EMBEDDING_MODEL: z.string().default('text-embedding-3-small'),
+  RAG_AUTO_INDEX: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
   YANDEX_GEOCODER_KEY: z.string().default(''),
   YANDEX_SEARCH_KEY: z.string().default(''),
   MCP_URL: z.string().url().default('http://localhost:4100/mcp'),

@@ -63,7 +63,7 @@
   },
   "prisma": {
     "schema": "prisma/schema",
-    "seed": "ts-node prisma/seed.ts"
+    "seed": "node --experimental-strip-types prisma/seed.ts"
   },
   "jest": {
     "moduleFileExtensions": [

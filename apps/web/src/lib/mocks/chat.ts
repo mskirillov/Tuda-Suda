@@ -1,9 +1,15 @@
-import type { ChatRequest, ChatResponse } from '@tuda-suda/contracts';
-import { MOCK_PLACES } from './places';
+import { isWorkplaceQuery, placeTheme, type ChatRequest, type ChatResponse } from '@tuda-suda/contracts';
+import { MOCK_PLACES, searchMockPlaces } from './places';
 
 let nextConversationId = 0;
 
 function getDemoPlaces(query: string) {
+  if (isWorkplaceQuery(query) || placeTheme(query)) {
+    if (query.includes('грузин')) {
+      return searchMockPlaces(query, MOCK_PLACES.filter((place) => place.cuisine.includes('georgian')));
+    }
+    return searchMockPlaces(query, MOCK_PLACES);
+  }
   if (query.includes('бар')) {
     return MOCK_PLACES.filter((place) => place.category === 'bar');
   }
@@ -17,7 +23,10 @@ function getDemoPlaces(query: string) {
   ) {
     return MOCK_PLACES.filter((place) => place.kidsFriendly);
   }
-  return MOCK_PLACES.slice(0, 3);
+  if (/^(?:что посмотреть|куда сходить|что посетить)(?: рядом(?: со мной)?)?[?!.]*$/u.test(query.trim())) {
+    return MOCK_PLACES.slice(0, 3);
+  }
+  return searchMockPlaces(query, MOCK_PLACES);
 }
 
 export function mockChat(request: ChatRequest): ChatResponse {
