@@ -1,10 +1,13 @@
-import { isWorkplaceQuery, type ChatRequest, type ChatResponse } from '@tuda-suda/contracts';
+import { isWorkplaceQuery, placeTheme, type ChatRequest, type ChatResponse } from '@tuda-suda/contracts';
 import { MOCK_PLACES, searchMockPlaces } from './places';
 
 let nextConversationId = 0;
 
 function getDemoPlaces(query: string) {
-  if (isWorkplaceQuery(query)) {
+  if (isWorkplaceQuery(query) || placeTheme(query)) {
+    if (query.includes('грузин')) {
+      return searchMockPlaces(query, MOCK_PLACES.filter((place) => place.cuisine.includes('georgian')));
+    }
     return searchMockPlaces(query, MOCK_PLACES);
   }
   if (query.includes('бар')) {

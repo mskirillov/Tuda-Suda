@@ -1,5 +1,7 @@
 import {
   CATEGORY_LABELS,
+  placeTheme,
+  placeConstraints,
   isWorkplaceQuery,
   workplaceRequirements,
   type Place,
@@ -104,6 +106,11 @@ export const MOCK_PLACES: Place[] = [
 ];
 
 export function searchMockPlaces(query: string, places: Place[]): Place[] {
+  const { maxBudget, kidsFriendly } = placeConstraints(query);
+  places = places.filter((place) =>
+    (!kidsFriendly || place.kidsFriendly === true) &&
+    (maxBudget === undefined || (place.avgCheck !== null && place.avgCheck <= maxBudget)),
+  );
   if (isWorkplaceQuery(query)) {
     const { required, forbidden } = workplaceRequirements(query);
     return places
@@ -117,10 +124,12 @@ export function searchMockPlaces(query: string, places: Place[]): Place[] {
       .sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1));
   }
 
+  const theme = placeTheme(query);
+  const candidates = theme ? places.filter((place) => theme.categories.includes(place.category)) : places;
   const words = (query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(
     (word) => word.length >= 3 && !STOP_WORDS.has(word),
   );
-  return places
+  return candidates
     .map((place) => {
       const text = [place.name, CATEGORY_LABELS[place.category], place.description]
         .join(' ')
@@ -132,7 +141,7 @@ export function searchMockPlaces(query: string, places: Place[]): Place[] {
       }, 0);
       return { place, score };
     })
-    .filter(({ score }) => score > 0)
+    .filter(({ score }) => score > 0 || theme !== undefined)
     .sort((a, b) => b.score - a.score)
     .map(({ place }) => place);
 }

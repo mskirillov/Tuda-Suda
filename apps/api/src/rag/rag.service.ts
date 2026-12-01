@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
   isWorkplaceQuery,
+  placeTheme,
+  placeConstraints,
   workplaceRequirements,
   type Place,
   type SearchPlacesQuery,
@@ -95,7 +97,18 @@ export class RagService {
 
   async search(query: RagSearchQuery): Promise<Place[]> {
     const { q, limit } = query;
-    const filters = placeFilters(query);
+    const constraints = placeConstraints(q);
+    const filters = placeFilters({
+      ...query,
+      maxBudget:
+        constraints.maxBudget === undefined
+          ? query.maxBudget
+          : Math.min(
+              query.maxBudget ?? constraints.maxBudget,
+              constraints.maxBudget,
+            ),
+      kidsFriendly: query.kidsFriendly || constraints.kidsFriendly,
+    });
     if (isWorkplaceQuery(q)) {
       const { required, forbidden } = workplaceRequirements(q);
       const details = Prisma.sql`concat_ws('. ', name, description) COLLATE "und-x-icu"`;
@@ -113,7 +126,13 @@ export class RagService {
       return this.places.findByIds(rows.map(({ id }) => id));
     }
 
-    const [embedding] = await this.embeddings.embed([q]);
+    const theme = placeTheme(q);
+    if (theme) {
+      filters.push(Prisma.sql`category IN (${Prisma.join(theme.categories)})`);
+    }
+    const [embedding] = await this.embeddings.embed([
+      theme ? `${q}. ${theme.terms}` : q,
+    ]);
     const vector = toVector(embedding);
     const distance = Prisma.sql`embedding <=> ${vector}::vector`;
     // Rank all places in a filtered pool so the global HNSW scan cannot miss matches.

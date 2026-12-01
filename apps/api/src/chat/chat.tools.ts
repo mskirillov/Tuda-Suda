@@ -3,6 +3,7 @@ import {
   PLACE_CATEGORIES,
   SearchPlacesQuerySchema,
   isWorkplaceQuery,
+  placeTheme,
   type LatLon,
   type Place,
 } from '@tuda-suda/contracts';
@@ -118,7 +119,8 @@ export class LocalChatTools implements ChatTools {
       const description =
         q?.toLowerCase() === query.city?.toLowerCase() ? undefined : q;
       const searchText =
-        userMessage && isWorkplaceQuery(userMessage)
+        userMessage &&
+        (isWorkplaceQuery(userMessage) || placeTheme(userMessage))
           ? userMessage
           : description;
       const places = searchText
