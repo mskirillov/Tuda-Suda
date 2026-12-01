@@ -20,7 +20,10 @@ function getDemoPlaces(query: string) {
   ) {
     return MOCK_PLACES.filter((place) => place.kidsFriendly);
   }
-  return MOCK_PLACES.slice(0, 3);
+  if (/^(?:что посмотреть|куда сходить|что посетить)(?: рядом(?: со мной)?)?[?!.]*$/u.test(query.trim())) {
+    return MOCK_PLACES.slice(0, 3);
+  }
+  return searchMockPlaces(query, MOCK_PLACES);
 }
 
 export function mockChat(request: ChatRequest): ChatResponse {

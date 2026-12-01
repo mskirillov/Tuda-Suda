@@ -94,7 +94,7 @@ const places: SeedPlace[] = [
     cuisine: ['georgian'],
     avgCheck: 1800,
     kidsFriendly: true,
-    description: `${DEMO} Хинкали, хачапури по-аджарски, уютный зал.`,
+    description: `${DEMO} Хинкали, хачапури по-аджарски и горячие блюда. Уютный зал для ужина вдвоём или с семьёй.`,
   },
   {
     externalId: 'seed-7',
@@ -121,7 +121,7 @@ const places: SeedPlace[] = [
     cuisine: ['italian'],
     avgCheck: 1600,
     kidsFriendly: true,
-    description: `${DEMO} Паста и пицца из дровяной печи.`,
+    description: `${DEMO} Паста и пицца из дровяной печи. Для семейного обеда есть детские порции и стульчики.`,
   },
   {
     externalId: 'seed-9',
@@ -133,7 +133,7 @@ const places: SeedPlace[] = [
     lon: 60.6039,
     rating: 4.8,
     avgCheck: 2200,
-    description: `${DEMO} Авторские коктейли, тихая музыка и вид на город.`,
+    description: `${DEMO} Авторские коктейли, тихая музыка и вид на город. Подходит для свидания и спокойного разговора.`,
   },
   {
     externalId: 'seed-10',
@@ -159,7 +159,7 @@ const places: SeedPlace[] = [
     avgCheck: 600,
     accessible: true,
     kidsFriendly: true,
-    description: `${DEMO} Кофе, десерты и место для работы с ноутбуком.`,
+    description: `${DEMO} Кофе и десерты. Тихий зал для работы с ноутбуком, Wi-Fi и розетки у столов.`,
   },
   {
     externalId: 'seed-12',

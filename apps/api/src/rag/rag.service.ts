@@ -1,9 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import type { Place as PlaceRow } from '@prisma/client';
 import {
-  CATEGORY_LABELS,
-  PlaceCategorySchema,
   isWorkplaceQuery,
   workplaceRequirements,
   type Place,
@@ -13,23 +10,16 @@ import {
 import { PlacesService } from '../places/places.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmbeddingsService, toVector } from './embeddings.service';
+import { placeText } from './place-text';
 
-type PlaceToIndex = Pick<
-  PlaceRow,
-  | 'id'
-  | 'name'
-  | 'category'
-  | 'cuisine'
-  | 'city'
-  | 'address'
-  | 'description'
-  | 'updatedAt'
->;
+type PlaceToIndex = Parameters<typeof placeText>[0] & {
+  id: string;
+  updatedAt: Date;
+};
 
 const INDEX_BATCH_SIZE = 50;
 const MAX_COSINE_DISTANCE = 0.7;
 const NEAR_DEGREES = 0.15;
-const StoredCategorySchema = PlaceCategorySchema.catch('other');
 
 type RagSearchQuery = SemanticSearchQuery &
   Omit<SearchPlacesQuery, keyof SemanticSearchQuery>;
@@ -61,21 +51,6 @@ function placeFilters(query: RagSearchQuery): Prisma.Sql[] {
   return filters;
 }
 
-function placeText(place: PlaceToIndex): string {
-  const category = StoredCategorySchema.parse(place.category);
-  return [
-    place.name,
-    CATEGORY_LABELS[category],
-    place.cuisine.join(', '),
-    place.city,
-    place.address,
-    place.description,
-  ]
-    .map((part) => part?.trim())
-    .filter(Boolean)
-    .join('. ');
-}
-
 @Injectable()
 export class RagService {
   constructor(
@@ -84,14 +59,15 @@ export class RagService {
     private readonly places: PlacesService,
   ) {}
 
-  async indexMissing(): Promise<number> {
+  async indexPlaces(): Promise<number> {
     let indexed = 0;
 
     for (;;) {
       const places = await this.prisma.$queryRaw<PlaceToIndex[]>`
-        SELECT id, name, category, cuisine, city, address, description, "updatedAt"
+        SELECT id, name, category, cuisine, city, address, description,
+               "avgCheck", accessible, "kidsFriendly", "updatedAt"
         FROM "Place"
-        WHERE embedding IS NULL
+        WHERE embedding IS NULL OR "embeddingPlaceUpdatedAt" IS DISTINCT FROM "updatedAt"
         ORDER BY id
         LIMIT ${INDEX_BATCH_SIZE}
       `;
@@ -105,11 +81,14 @@ export class RagService {
 
       indexed += await this.prisma.$executeRaw`
         UPDATE "Place" AS place
-        SET embedding = batch.embedding
+        SET embedding = batch.embedding, "embeddingPlaceUpdatedAt" = batch.updated_at
         FROM (VALUES ${Prisma.join(batch)}) AS batch(id, updated_at, embedding)
         WHERE place.id = batch.id
           AND place."updatedAt" = batch.updated_at
-          AND place.embedding IS NULL
+          AND (
+            place.embedding IS NULL
+            OR place."embeddingPlaceUpdatedAt" IS DISTINCT FROM place."updatedAt"
+          )
       `;
     }
   }

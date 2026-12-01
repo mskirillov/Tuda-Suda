@@ -33,6 +33,17 @@ describe('workplace search', () => {
     expect(isWorkplaceQuery('храм в Екатеринбурге')).toBe(false);
     expect(isWorkplaceQuery('отель с Wi-Fi')).toBe(false);
   });
+
+  it('requires quiet when the user asks for a quiet place to work', () => {
+    const query = 'где поработать в тишине с розетками?';
+    const workArea = 'Коворкинг. Розетки у столов.';
+    expect(matches(query, workArea)).toBe(false);
+    expect(matches(query, `${workArea} Тихий зал.`)).toBe(true);
+    expect(matches(query, `${workArea} В зале не шумно.`)).toBe(true);
+    expect(matches(query, `${workArea} Тихая музыка, но в зале шумно.`)).toBe(
+      false,
+    );
+  });
 });
 
 function matches(query: string, text: string): boolean {

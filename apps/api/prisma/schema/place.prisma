@@ -1,22 +1,23 @@
 model Place {
-  id           String   @id @default(cuid())
-  externalId   String?  @unique
-  name         String
-  category     String
-  cuisine      String[]
-  address      String
-  city         String
-  lat          Float
-  lon          Float
-  rating       Float?
-  avgCheck     Int?
-  accessible   Boolean?
-  kidsFriendly Boolean?
-  description  String?
-  source       String   @default("seed")
-  embedding    Unsupported("vector(1536)")?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                      String                       @id @default(cuid())
+  externalId              String?                      @unique
+  name                    String
+  category                String
+  cuisine                 String[]
+  address                 String
+  city                    String
+  lat                     Float
+  lon                     Float
+  rating                  Float?
+  avgCheck                Int?
+  accessible              Boolean?
+  kidsFriendly            Boolean?
+  description             String?
+  source                  String                       @default("seed")
+  embedding               Unsupported("vector(1536)")?
+  embeddingPlaceUpdatedAt DateTime?
+  createdAt               DateTime                     @default(now())
+  updatedAt               DateTime                     @updatedAt
 
   @@index([city, category])
 }

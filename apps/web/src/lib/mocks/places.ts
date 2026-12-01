@@ -49,7 +49,7 @@ export const MOCK_PLACES: Place[] = [
     lon: 60.6011,
     rating: 4.7,
     avgCheck: 1800,
-    description: 'Демо-заведение. Хинкали, хачапури по-аджарски, уютный зал.',
+    description: 'Демо-заведение. Хинкали, хачапури по-аджарски и горячие блюда. Уютный зал для ужина вдвоём или с семьёй.',
   },
   {
     ...defaults,
@@ -61,7 +61,7 @@ export const MOCK_PLACES: Place[] = [
     lon: 60.6039,
     rating: 4.8,
     avgCheck: 2200,
-    description: 'Демо-заведение. Авторские коктейли, тихая музыка и вид на город.',
+    description: 'Демо-заведение. Авторские коктейли, тихая музыка и вид на город. Подходит для свидания и спокойного разговора.',
   },
   {
     ...defaults,
@@ -99,7 +99,7 @@ export const MOCK_PLACES: Place[] = [
     avgCheck: 600,
     accessible: true,
     kidsFriendly: true,
-    description: 'Демо-заведение. Кофе, десерты и место для работы с ноутбуком.',
+    description: 'Демо-заведение. Кофе и десерты. Тихий зал для работы с ноутбуком, Wi-Fi и розетки у столов.',
   },
 ];
 
@@ -125,7 +125,11 @@ export function searchMockPlaces(query: string, places: Place[]): Place[] {
       const text = [place.name, CATEGORY_LABELS[place.category], place.description]
         .join(' ')
         .toLowerCase();
-      const score = words.filter((word) => text.includes(word)).length;
+      const score = words.reduce((total, word) => {
+        if (text.includes(word)) return total + 2;
+        const stem = word.replace(/(?:ия|ие|ию|ием|ях|ами)$/u, '');
+        return total + Number(stem !== word && stem.length >= 5 && text.includes(stem));
+      }, 0);
       return { place, score };
     })
     .filter(({ score }) => score > 0)

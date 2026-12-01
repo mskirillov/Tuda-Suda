@@ -41,4 +41,30 @@ describe(LocalChatTools.name, () => {
     expect(search).toHaveBeenCalledWith({ category: 'museum', limit: 10 });
     expect(searchByMeaning).not.toHaveBeenCalled();
   });
+
+  it('passes catalog facts to the assistant alongside the description', async () => {
+    search.mockResolvedValueOnce([
+      {
+        id: 'place-1',
+        cuisine: ['italian'],
+        avgCheck: 1600,
+        accessible: null,
+        kidsFriendly: true,
+        description: 'Пицца и детские порции.',
+      },
+    ]);
+
+    const result = await tools.execute('search_places', {
+      category: 'restaurant',
+    });
+    expect(result.output).toEqual([
+      expect.objectContaining({
+        cuisine: ['italian'],
+        avgCheck: 1600,
+        accessible: null,
+        kidsFriendly: true,
+        description: 'Пицца и детские порции.',
+      }),
+    ]);
+  });
 });
