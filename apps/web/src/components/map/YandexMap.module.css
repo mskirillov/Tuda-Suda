@@ -71,3 +71,21 @@
   border-radius: var(--radius);
   background: var(--surface);
 }
+
+@media (max-width: 640px) {
+  .frame {
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .status {
+    height: calc(100% - var(--mobile-sheet-height, 0px));
+    min-height: 0;
+  }
+
+  .hint {
+    top: 0.75rem;
+    bottom: auto;
+  }
+}

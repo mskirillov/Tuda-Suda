@@ -6,7 +6,6 @@ const defaults = {
   avgCheck: null,
   accessible: null,
   kidsFriendly: null,
-  description: null,
 };
 
 export const MOCK_PLACES: Place[] = [
@@ -20,6 +19,7 @@ export const MOCK_PLACES: Place[] = [
     lon: 60.6098,
     rating: 4.8,
     accessible: true,
+    description: 'Храм на месте дома Ипатьева, одна из достопримечательностей города.',
   },
   {
     ...defaults,
@@ -31,6 +31,7 @@ export const MOCK_PLACES: Place[] = [
     lon: 60.5914,
     rating: 4.8,
     kidsFriendly: true,
+    description: 'Музей новейшей истории России, кафе, книжный и вид на набережную.',
   },
   {
     ...defaults,
@@ -43,6 +44,7 @@ export const MOCK_PLACES: Place[] = [
     lon: 60.6011,
     rating: 4.7,
     avgCheck: 1800,
+    description: 'Демо-заведение. Хинкали, хачапури по-аджарски, уютный зал.',
   },
   {
     ...defaults,
@@ -54,6 +56,7 @@ export const MOCK_PLACES: Place[] = [
     lon: 60.6039,
     rating: 4.8,
     avgCheck: 2200,
+    description: 'Демо-заведение. Авторские коктейли, тихая музыка и вид на город.',
   },
   {
     ...defaults,
@@ -66,6 +69,7 @@ export const MOCK_PLACES: Place[] = [
     rating: 4.7,
     accessible: true,
     kidsFriendly: true,
+    description: 'Место для прогулок и встреч у плотины на Исети.',
   },
   {
     ...defaults,
@@ -76,5 +80,6 @@ export const MOCK_PLACES: Place[] = [
     lat: 56.8393,
     lon: 60.6166,
     rating: 4.9,
+    description: 'Историческое здание, классическая опера и балет.',
   },
 ];

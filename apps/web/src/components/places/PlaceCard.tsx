@@ -17,6 +17,7 @@ export function PlaceCard({
   actions,
 }: PlaceCardProps) {
   const check = formatCheck(place.avgCheck);
+  const description = place.description?.trim();
 
   return (
     <article
@@ -46,8 +47,10 @@ export function PlaceCard({
           {place.kidsFriendly && <span>Можно с детьми</span>}
         </div>
       )}
-      {selected && place.description && (
-        <p className={styles.description}>{place.description}</p>
+      {selected && (
+        <p className={styles.description}>
+          {description || 'Описание пока не добавлено'}
+        </p>
       )}
       {actions && <div className={styles.actions}>{actions}</div>}
     </article>

@@ -1,10 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
-import type { SearchPlacesParams } from '@tuda-suda/contracts';
+import type {
+  SearchPlacesParams,
+  SemanticSearchParams,
+} from '@tuda-suda/contracts';
 import { Filters } from '@/components/filters/Filters';
 import { geocode } from '@/lib/api/geo';
-import { searchPlaces } from '@/lib/api/places';
+import { searchPlaces, semanticSearch } from '@/lib/api/places';
 import { useMapStore } from '@/stores/mapStore';
 import { PlaceCard } from './PlaceCard';
 import styles from './places.module.css';
@@ -12,6 +15,13 @@ import styles from './places.module.css';
 const DEFAULT_CITY = 'Екатеринбург';
 const PLACES_LIMIT = 20;
 const FILTERS_LIMIT = 30;
+const SEMANTIC_LIMIT = 10;
+
+const EMPTY_RESULT = {
+  city: 'Мест пока нет. Попробуйте выбрать другой город.',
+  filters: 'Ничего не нашли. Попробуйте ослабить фильтры.',
+  semantic: 'Ничего похожего не нашли. Попробуйте другое описание.',
+};
 
 export function PlaceList() {
   const places = useMapStore((state) => state.places);
@@ -22,7 +32,7 @@ export function PlaceList() {
   const [city, setCity] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [resultMode, setResultMode] = useState<'city' | 'filters'>('city');
+  const [resultMode, setResultMode] = useState<keyof typeof EMPTY_RESULT>('city');
   const requestVersion = useRef(0);
   const items = useRef(new Map<string, HTMLLIElement>());
 
@@ -70,26 +80,46 @@ export function PlaceList() {
     void runPlaceSearch({ city: query, limit: PLACES_LIMIT });
   }
 
-  async function runPlaceSearch(params: SearchPlacesParams) {
+  function handleSemanticSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const value = new FormData(event.currentTarget).get('description');
+    const query = typeof value === 'string' ? value.trim() : '';
+    if (query.length < 2) {
+      setError('Опишите, какое место ищете (минимум 2 символа)');
+      return;
+    }
+
+    void runPlaceSearch({ q: query, limit: SEMANTIC_LIMIT });
+  }
+
+  async function runPlaceSearch(
+    params: SearchPlacesParams | SemanticSearchParams,
+  ) {
+    const byMeaning = 'q' in params;
+    const searchCity = byMeaning ? undefined : params.city;
     const version = ++requestVersion.current;
     setLoading(true);
     setError(null);
 
     try {
-      const point = params.city ? await geocode(params.city) : undefined;
+      const point = searchCity ? await geocode(searchCity) : undefined;
       if (version !== requestVersion.current) return;
 
-      const results = await searchPlaces(params);
+      const results = byMeaning
+        ? await semanticSearch(params)
+        : await searchPlaces(params);
       if (version !== requestVersion.current) return;
 
-      setResultMode(params.city ? 'city' : 'filters');
+      setResultMode(byMeaning ? 'semantic' : searchCity ? 'city' : 'filters');
       setPlaces(results);
       if (results.length === 0 && point) {
         setCenter({ lat: point.lat, lon: point.lon }, 12);
       }
     } catch (reason: unknown) {
       if (version === requestVersion.current) {
-        const fallback = params.city ? 'Не удалось найти город' : 'Не удалось найти места';
+        const fallback = searchCity
+          ? 'Не удалось найти город'
+          : 'Не удалось найти места';
         setError(reason instanceof Error ? reason.message : fallback);
       }
     } finally {
@@ -122,6 +152,20 @@ export function PlaceList() {
           Найти
         </button>
       </form>
+      <form className={styles.cityForm} onSubmit={handleSemanticSubmit}>
+        <input
+          aria-label="Поиск по смыслу"
+          className="input"
+          name="description"
+          maxLength={300}
+          minLength={2}
+          placeholder="Например, тихое кафе с розетками"
+          required
+        />
+        <button className="btn" type="submit" disabled={loading}>
+          По смыслу
+        </button>
+      </form>
       <Filters
         loading={loading}
         onApply={(filters) => {
@@ -146,9 +190,7 @@ export function PlaceList() {
       )}
       {!loading && !error && places.length === 0 && (
         <p className="muted" role="status">
-          {resultMode === 'filters'
-            ? 'Ничего не нашли. Попробуйте ослабить фильтры.'
-            : 'Мест пока нет. Попробуйте выбрать другой город.'}
+          {EMPTY_RESULT[resultMode]}
         </p>
       )}
       {places.length > 0 && (
