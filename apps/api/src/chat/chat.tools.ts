@@ -12,13 +12,13 @@ import { PlacesService } from '../places/places.service';
 
 export const CHAT_TOOLS = Symbol('CHAT_TOOLS');
 
-interface ToolResult {
+export interface ToolResult {
   output: unknown;
   places?: Place[];
 }
 
 export interface ChatTools {
-  readonly definitions: ChatCompletionTool[];
+  listDefinitions(): Promise<ChatCompletionTool[]>;
   execute(name: string, args: unknown, location?: LatLon): Promise<ToolResult>;
 }
 
@@ -26,11 +26,25 @@ const GeocodeArgsSchema = z.object({
   query: z.string().trim().min(2).max(200),
 });
 
+export const GEOCODE_TOOL = {
+  type: 'function',
+  function: {
+    name: 'geocode',
+    description: 'Находит координаты города или адреса.',
+    parameters: {
+      type: 'object',
+      properties: { query: { type: 'string' } },
+      required: ['query'],
+      additionalProperties: false,
+    },
+  },
+} satisfies ChatCompletionTool;
+
 @Injectable()
 export class LocalChatTools implements ChatTools {
   private readonly logger = new Logger(LocalChatTools.name);
 
-  readonly definitions: ChatCompletionTool[] = [
+  private readonly definitions: ChatCompletionTool[] = [
     {
       type: 'function',
       function: {
@@ -58,25 +72,17 @@ export class LocalChatTools implements ChatTools {
         },
       },
     },
-    {
-      type: 'function',
-      function: {
-        name: 'geocode',
-        description: 'Находит координаты города или адреса.',
-        parameters: {
-          type: 'object',
-          properties: { query: { type: 'string' } },
-          required: ['query'],
-          additionalProperties: false,
-        },
-      },
-    },
+    GEOCODE_TOOL,
   ];
 
   constructor(
     private readonly places: PlacesService,
     private readonly geocoder: GeocoderService,
   ) {}
+
+  listDefinitions(): Promise<ChatCompletionTool[]> {
+    return Promise.resolve(this.definitions);
+  }
 
   async execute(
     name: string,

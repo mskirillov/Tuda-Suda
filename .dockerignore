@@ -11,6 +11,8 @@
 !apps/api/**
 !apps/web/
 !apps/web/**
+!apps/mcp/
+!apps/mcp/**
 
 **/.env*
 **/node_modules
