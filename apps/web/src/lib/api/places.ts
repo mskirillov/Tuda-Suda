@@ -1,8 +1,10 @@
 import {
   PlaceSchema,
   SearchPlacesQuerySchema,
+  SemanticSearchQuerySchema,
   type Place,
   type SearchPlacesParams,
+  type SemanticSearchParams,
 } from '@tuda-suda/contracts';
 import { z } from 'zod';
 import { USE_MOCKS } from '@/lib/config';
@@ -56,4 +58,18 @@ export async function getPlace(id: string): Promise<Place> {
   const place = MOCK_PLACES.find((candidate) => candidate.id === id);
   if (!place) throw new ApiError(404, 'Место не найдено');
   return place;
+}
+
+export async function semanticSearch(
+  params: SemanticSearchParams,
+): Promise<Place[]> {
+  if (!USE_MOCKS) {
+    return request(`/rag/search${toQuery(params)}`, PlaceListSchema);
+  }
+
+  const { city, limit } = SemanticSearchQuerySchema.parse(params);
+  const places = city
+    ? MOCK_PLACES.filter((place) => place.city.toLowerCase() === city.toLowerCase())
+    : MOCK_PLACES;
+  return places.slice(0, Math.min(3, limit));
 }
