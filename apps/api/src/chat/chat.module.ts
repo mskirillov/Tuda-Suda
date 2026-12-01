@@ -6,6 +6,7 @@ import { ChatController } from './chat.controller';
 import { ChatService } from './chat.service';
 import { CHAT_TOOLS, LocalChatTools } from './chat.tools';
 import { LlmService } from './llm.service';
+import { McpTools } from './mcp-tools';
 
 @Module({
   imports: [PlacesModule, GeoModule, RagModule],
@@ -14,7 +15,8 @@ import { LlmService } from './llm.service';
     LlmService,
     ChatService,
     LocalChatTools,
-    { provide: CHAT_TOOLS, useExisting: LocalChatTools },
+    McpTools,
+    { provide: CHAT_TOOLS, useExisting: McpTools },
   ],
   exports: [LlmService],
 })

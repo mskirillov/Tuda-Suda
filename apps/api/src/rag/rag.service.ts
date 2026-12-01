@@ -6,7 +6,6 @@ import {
   placeConstraints,
   workplaceRequirements,
   type Place,
-  type SearchPlacesQuery,
   type SemanticSearchQuery,
 } from '@tuda-suda/contracts';
 import { PlacesService } from '../places/places.service';
@@ -23,10 +22,7 @@ const INDEX_BATCH_SIZE = 50;
 const MAX_COSINE_DISTANCE = 0.7;
 const NEAR_DEGREES = 0.15;
 
-type RagSearchQuery = SemanticSearchQuery &
-  Omit<SearchPlacesQuery, keyof SemanticSearchQuery>;
-
-function placeFilters(query: RagSearchQuery): Prisma.Sql[] {
+function placeFilters(query: SemanticSearchQuery): Prisma.Sql[] {
   const { city, lat, lon, category, cuisine, maxBudget, minRating } = query;
   const filters: Prisma.Sql[] = [];
 
@@ -95,7 +91,7 @@ export class RagService {
     }
   }
 
-  async search(query: RagSearchQuery): Promise<Place[]> {
+  async search(query: SemanticSearchQuery): Promise<Place[]> {
     const { q, limit } = query;
     const constraints = placeConstraints(q);
     const filters = placeFilters({

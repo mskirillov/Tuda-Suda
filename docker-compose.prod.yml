@@ -37,6 +37,7 @@ services:
       SEED_DEMO_PLACES: ${SEED_DEMO_PLACES:-false}
       YANDEX_GEOCODER_KEY: ${YANDEX_GEOCODER_KEY:-}
       YANDEX_SEARCH_KEY: ${YANDEX_SEARCH_KEY:-}
+      MCP_URL: http://mcp:4100/mcp
     depends_on:
       db:
         condition: service_healthy
@@ -45,6 +46,19 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+
+  mcp:
+    build:
+      context: .
+      dockerfile: apps/mcp/Dockerfile
+    restart: unless-stopped
+    environment:
+      PORT: 4100
+      MCP_HOST: 0.0.0.0
+      API_URL: http://api:4000
+    depends_on:
+      api:
+        condition: service_healthy
 
   web:
     build:
