@@ -39,7 +39,7 @@
 }
 
 .suggestion,
-.places button {
+.places li > button {
   width: 100%;
   min-height: 36px;
   padding: 7px 9px;
@@ -51,12 +51,12 @@
 }
 
 .suggestion:hover,
-.places button:hover {
+.places li > button:hover {
   border-color: var(--focus);
 }
 
 .suggestion:focus-visible,
-.places button:focus-visible {
+.places li > button:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -93,7 +93,12 @@
   list-style: none;
 }
 
-.places button {
+.places li > button {
+  display: grid;
+  gap: 4px;
+}
+
+.placeHeading {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -101,7 +106,7 @@
   gap: 2px 8px;
 }
 
-.places button[aria-pressed='true'] {
+.places li > button[aria-pressed='true'] {
   border-color: var(--yellow);
   box-shadow: inset 0 0 0 1px var(--yellow);
 }
@@ -110,6 +115,68 @@
   color: var(--muted);
   font-size: 13px;
   white-space: nowrap;
+}
+
+.placeMeta {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.placeDescription {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 13px;
+}
+
+.reviews {
+  margin-top: 4px;
+}
+
+.reviewsDialog {
+  inline-size: min(40rem, calc(100% - 12px));
+  max-inline-size: none;
+  max-block-size: calc(100dvh - 16px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.reviewsDialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.reviewsHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+}
+
+.reviewsHeader h2,
+.reviewsHeader p {
+  margin: 0;
+}
+
+.reviewsHeader h2 {
+  font-size: 1rem;
+}
+
+.reviewsFrame {
+  display: block;
+  inline-size: 100%;
+  block-size: 500px;
+  border: 0;
+}
+
+.reviewsSource {
+  display: inline-block;
+  margin: 12px;
+  text-decoration: underline;
 }
 
 .typing {

@@ -4,11 +4,12 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { GeoController } from './geo.controller';
 import { GeocoderService } from './geocoder.service';
 import { YandexSearchService } from './yandex-search.service';
+import { YandexRatingWorker } from './yandex-rating.worker';
 
 @Module({
   imports: [PrismaModule, AuthModule],
   controllers: [GeoController],
-  providers: [GeocoderService, YandexSearchService],
+  providers: [GeocoderService, YandexSearchService, YandexRatingWorker],
   exports: [GeocoderService],
 })
 export class GeoModule {}
