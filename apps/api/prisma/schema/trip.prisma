@@ -1,0 +1,26 @@
+model Trip {
+  id        String      @id @default(cuid())
+  userId    String
+  title     String
+  city      String?
+  startDate DateTime?   @db.Date
+  endDate   DateTime?   @db.Date
+  createdAt DateTime    @default(now())
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  places    TripPlace[]
+
+  @@index([userId, createdAt])
+}
+
+model TripPlace {
+  tripId    String
+  placeId   String
+  order     Int       @default(autoincrement())
+  plannedAt DateTime?
+  note      String?
+  trip      Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  place     Place     @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  @@id([tripId, placeId])
+  @@index([placeId])
+}

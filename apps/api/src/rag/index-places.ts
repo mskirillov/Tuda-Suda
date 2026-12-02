@@ -11,7 +11,7 @@ async function main(): Promise<void> {
   });
 
   try {
-    const count = await app.get(RagService).indexMissing();
+    const count = await app.get(RagService).indexPlaces();
     console.log(`Проиндексировано мест: ${count}`);
   } finally {
     await app.close();

@@ -2,6 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import {
   PLACE_CATEGORIES,
   SearchPlacesQuerySchema,
+  isWorkplaceQuery,
+  placeTheme,
   type LatLon,
   type Place,
 } from '@tuda-suda/contracts';
@@ -9,37 +11,68 @@ import type { ChatCompletionTool } from 'openai/resources/chat/completions';
 import { z } from 'zod';
 import { GeocoderService } from '../geo/geocoder.service';
 import { PlacesService } from '../places/places.service';
+import { RagService } from '../rag/rag.service';
 
 export const CHAT_TOOLS = Symbol('CHAT_TOOLS');
 
-interface ToolResult {
+export interface ToolResult {
   output: unknown;
   places?: Place[];
 }
 
 export interface ChatTools {
-  readonly definitions: ChatCompletionTool[];
-  execute(name: string, args: unknown, location?: LatLon): Promise<ToolResult>;
+  listDefinitions(): Promise<ChatCompletionTool[]>;
+  execute(
+    name: string,
+    args: unknown,
+    location?: LatLon,
+    userMessage?: string,
+  ): Promise<ToolResult>;
 }
+
+const SearchArgsSchema = SearchPlacesQuerySchema.extend({
+  q: z.string().trim().min(2).max(300).optional(),
+});
 
 const GeocodeArgsSchema = z.object({
   query: z.string().trim().min(2).max(200),
 });
 
+export const GEOCODE_TOOL = {
+  type: 'function',
+  function: {
+    name: 'geocode',
+    description: 'Находит координаты города или адреса.',
+    parameters: {
+      type: 'object',
+      properties: { query: { type: 'string' } },
+      required: ['query'],
+      additionalProperties: false,
+    },
+  },
+} satisfies ChatCompletionTool;
+
 @Injectable()
 export class LocalChatTools implements ChatTools {
   private readonly logger = new Logger(LocalChatTools.name);
 
-  readonly definitions: ChatCompletionTool[] = [
+  private readonly definitions: ChatCompletionTool[] = [
     {
       type: 'function',
       function: {
         name: 'search_places',
         description:
-          'Ищет места из базы. Если пользователь назвал город, передай его в city. Иначе можно искать вокруг координат.',
+          'Ищет места из базы. Передай описание или назначение места в q. Если пользователь назвал город, передай его в city. Иначе можно искать вокруг координат.',
         parameters: {
           type: 'object',
           properties: {
+            q: {
+              type: 'string',
+              minLength: 2,
+              maxLength: 300,
+              description:
+                'Какое место нужно, например «тихое кафе с розетками для работы с ноутбуком».',
+            },
             city: { type: 'string' },
             lat: { type: 'number' },
             lon: { type: 'number' },
@@ -58,49 +91,53 @@ export class LocalChatTools implements ChatTools {
         },
       },
     },
-    {
-      type: 'function',
-      function: {
-        name: 'geocode',
-        description: 'Находит координаты города или адреса.',
-        parameters: {
-          type: 'object',
-          properties: { query: { type: 'string' } },
-          required: ['query'],
-          additionalProperties: false,
-        },
-      },
-    },
+    GEOCODE_TOOL,
   ];
 
   constructor(
     private readonly places: PlacesService,
     private readonly geocoder: GeocoderService,
+    private readonly rag: RagService,
   ) {}
+
+  listDefinitions(): Promise<ChatCompletionTool[]> {
+    return Promise.resolve(this.definitions);
+  }
 
   async execute(
     name: string,
     args: unknown,
     location?: LatLon,
+    userMessage?: string,
   ): Promise<ToolResult> {
     if (name === 'search_places') {
-      const parsed = SearchPlacesQuerySchema.safeParse(args);
+      const parsed = SearchArgsSchema.safeParse(args);
       if (!parsed.success) {
         return { output: { error: 'Некорректные фильтры поиска' } };
       }
-      const query = parsed.data;
+      const { q, ...query } = parsed.data;
       const hasCoordinates = query.lat !== undefined && query.lon !== undefined;
-      const places = await this.places.search({
+      const filters = {
         ...query,
         ...(!query.city && !hasCoordinates && location),
         limit: Math.min(query.limit, 10),
-      });
+      };
+      const description =
+        q?.toLowerCase() === query.city?.toLowerCase() ? undefined : q;
+      const searchText =
+        userMessage &&
+        (isWorkplaceQuery(userMessage) || placeTheme(userMessage))
+          ? userMessage
+          : description;
+      const places = searchText
+        ? await this.rag.search({ ...filters, q: searchText })
+        : await this.places.search(filters);
       this.logger.debug(`search_places: найдено ${places.length} мест`);
 
       return {
         places,
         output: places.map(
-          ({ id, name, category, address, city, rating, avgCheck }) => ({
+          ({
             id,
             name,
             category,
@@ -108,6 +145,22 @@ export class LocalChatTools implements ChatTools {
             city,
             rating,
             avgCheck,
+            cuisine,
+            accessible,
+            kidsFriendly,
+            description,
+          }) => ({
+            id,
+            name,
+            category,
+            address,
+            city,
+            rating,
+            avgCheck,
+            cuisine,
+            accessible,
+            kidsFriendly,
+            description,
           }),
         ),
       };

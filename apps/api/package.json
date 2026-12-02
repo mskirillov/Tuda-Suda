@@ -22,6 +22,7 @@
     "dev": "nest start --watch"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@nestjs/common": "^11.0.1",
     "@nestjs/core": "^11.0.1",
     "@nestjs/jwt": "^11.0.2",
@@ -62,7 +63,7 @@
   },
   "prisma": {
     "schema": "prisma/schema",
-    "seed": "ts-node prisma/seed.ts"
+    "seed": "node --experimental-strip-types prisma/seed.ts"
   },
   "jest": {
     "moduleFileExtensions": [

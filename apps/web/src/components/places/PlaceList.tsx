@@ -1,11 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
-import type {
-  SearchPlacesParams,
-  SemanticSearchParams,
+import {
+  isWorkplaceQuery,
+  type SearchPlacesParams,
+  type SemanticSearchParams,
 } from '@tuda-suda/contracts';
 import { Filters } from '@/components/filters/Filters';
+import { AddToTripButton } from '@/components/trips/AddToTripButton';
 import { geocode } from '@/lib/api/geo';
 import { searchPlaces, semanticSearch } from '@/lib/api/places';
 import { useMapStore } from '@/stores/mapStore';
@@ -21,6 +23,7 @@ const EMPTY_RESULT = {
   city: 'Мест пока нет. Попробуйте выбрать другой город.',
   filters: 'Ничего не нашли. Попробуйте ослабить фильтры.',
   semantic: 'Ничего похожего не нашли. Попробуйте другое описание.',
+  workplace: 'В каталоге нет мест с подтверждёнными условиями для работы по этому запросу.',
 };
 
 export function PlaceList() {
@@ -89,7 +92,11 @@ export function PlaceList() {
       return;
     }
 
-    void runPlaceSearch({ q: query, limit: SEMANTIC_LIMIT });
+    void runPlaceSearch({
+      q: query,
+      city: city.trim() || undefined,
+      limit: SEMANTIC_LIMIT,
+    });
   }
 
   async function runPlaceSearch(
@@ -110,7 +117,11 @@ export function PlaceList() {
         : await searchPlaces(params);
       if (version !== requestVersion.current) return;
 
-      setResultMode(byMeaning ? 'semantic' : searchCity ? 'city' : 'filters');
+      if (byMeaning) {
+        setResultMode(isWorkplaceQuery(params.q) ? 'workplace' : 'semantic');
+      } else {
+        setResultMode(searchCity ? 'city' : 'filters');
+      }
       setPlaces(results);
       if (results.length === 0 && point) {
         setCenter({ lat: point.lat, lon: point.lon }, 12);
@@ -207,6 +218,11 @@ export function PlaceList() {
                 place={place}
                 selected={place.id === selectedId}
                 onSelect={handleSelect}
+                actions={
+                  place.id === selectedId ? (
+                    <AddToTripButton placeId={place.id} />
+                  ) : undefined
+                }
               />
             </li>
           ))}

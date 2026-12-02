@@ -30,7 +30,7 @@ const places: SeedPlace[] = [
     rating: 4.8,
     accessible: true,
     description:
-      'Храм на месте дома Ипатьева, одна из достопримечательностей города.',
+      'Храм на месте дома Ипатьева. Его можно включить в историческую прогулку по Екатеринбургу, чтобы увидеть храмовую архитектуру и познакомиться с историей города.',
   },
   {
     externalId: 'seed-2',
@@ -44,7 +44,7 @@ const places: SeedPlace[] = [
     accessible: true,
     kidsFriendly: true,
     description:
-      'Музей новейшей истории России, кафе, книжный и вид на набережную.',
+      'Музей посвящён новейшей истории России. После экспозиции можно заглянуть в книжный, обсудить увиденное за кофе или посмотреть на набережную.',
   },
   {
     externalId: 'seed-3',
@@ -57,7 +57,7 @@ const places: SeedPlace[] = [
     rating: 4.7,
     accessible: true,
     kidsFriendly: true,
-    description: 'Место для прогулок и встреч у плотины на Исети.',
+    description: 'Исторический сквер у плотины на реке Исети. Здесь можно встретиться у воды, пройтись вдоль реки и включить плотину в пешую прогулку по городу.',
   },
   {
     externalId: 'seed-4',
@@ -69,7 +69,7 @@ const places: SeedPlace[] = [
     lon: 60.6146,
     rating: 4.7,
     accessible: true,
-    description: 'Смотровая площадка с видом на город.',
+    description: 'Со смотровой площадки видна панорама Екатеринбурга. Подойдёт, если хочется посмотреть на город с высоты и сделать фотографии городских видов.',
   },
   {
     externalId: 'seed-5',
@@ -80,7 +80,7 @@ const places: SeedPlace[] = [
     lat: 56.8393,
     lon: 60.6166,
     rating: 4.9,
-    description: 'Историческое здание, классическая опера и балет.',
+    description: 'В историческом здании театра ставят классические оперы и балеты. Сюда можно выбраться на спектакль, послушать оперу или провести вечер за просмотром балетной постановки.',
   },
   {
     externalId: 'seed-6',
@@ -94,7 +94,7 @@ const places: SeedPlace[] = [
     cuisine: ['georgian'],
     avgCheck: 1800,
     kidsFriendly: true,
-    description: `${DEMO} Хинкали, хачапури по-аджарски, уютный зал.`,
+    description: `${DEMO} В грузинском ресторане подают хинкали, горячие блюда и хачапури по-аджарски. В уютном зале можно поужинать вдвоём или собраться с семьёй за общим столом.`,
   },
   {
     externalId: 'seed-7',
@@ -107,7 +107,7 @@ const places: SeedPlace[] = [
     rating: 4.5,
     cuisine: ['georgian'],
     avgCheck: 1200,
-    description: `${DEMO} Хинкали навынос.`,
+    description: `${DEMO} В хинкальной можно взять грузинские хинкали с собой. Подойдёт, если хочется забрать горячий обед навынос или перекусить по пути к Плотинке.`,
   },
   {
     externalId: 'seed-8',
@@ -121,7 +121,7 @@ const places: SeedPlace[] = [
     cuisine: ['italian'],
     avgCheck: 1600,
     kidsFriendly: true,
-    description: `${DEMO} Паста и пицца из дровяной печи.`,
+    description: `${DEMO} В траттории готовят пасту и пиццу из дровяной печи. Сюда можно прийти на итальянский обед с ребёнком. Для малышей есть детские порции и стульчики.`,
   },
   {
     externalId: 'seed-9',
@@ -133,7 +133,7 @@ const places: SeedPlace[] = [
     lon: 60.6039,
     rating: 4.8,
     avgCheck: 2200,
-    description: `${DEMO} Авторские коктейли, тихая музыка и вид на город.`,
+    description: `${DEMO} В баре смешивают авторские коктейли. Из зала открывается вид на город, а тихая музыка позволяет спокойно поговорить за напитком. Подойдёт для свидания.`,
   },
   {
     externalId: 'seed-10',
@@ -145,7 +145,7 @@ const places: SeedPlace[] = [
     lon: 60.5987,
     rating: 4.6,
     avgCheck: 1500,
-    description: `${DEMO} Крафтовое пиво и футбол на экранах.`,
+    description: `${DEMO} В пивном баре наливают крафтовое пиво и показывают футбол на экранах. Сюда можно прийти компанией, чтобы посмотреть матч и поболеть за свою команду.`,
   },
   {
     externalId: 'seed-11',
@@ -159,7 +159,7 @@ const places: SeedPlace[] = [
     avgCheck: 600,
     accessible: true,
     kidsFriendly: true,
-    description: `${DEMO} Кофе, десерты и место для работы с ноутбуком.`,
+    description: `${DEMO} В кофейне есть тихий зал для работы с ноутбуком, Wi-Fi и розетки у столов. Можно сесть за код, заняться учёбой или поработать удалённо. В перерыве — кофе и десерт.`,
   },
   {
     externalId: 'seed-12',
@@ -173,7 +173,7 @@ const places: SeedPlace[] = [
     accessible: true,
     kidsFriendly: true,
     description:
-      'Главная площадь рядом с Кремлём, ГУМом и собором Василия Блаженного.',
+      'На главной площади Москвы можно за одну прогулку увидеть Кремль, ГУМ и собор Василия Блаженного. Подойдёт для первого знакомства с городом и фотографий московской архитектуры.',
   },
   {
     externalId: 'seed-13',
@@ -186,7 +186,7 @@ const places: SeedPlace[] = [
     rating: 4.9,
     accessible: true,
     kidsFriendly: true,
-    description: 'Собрание русского искусства.',
+    description: 'В галерее собрано русское изобразительное искусство. Сюда можно прийти посмотреть картины, познакомиться с русской живописью и провести часть дня в художественном музее.',
   },
   {
     externalId: 'seed-14',
@@ -200,7 +200,7 @@ const places: SeedPlace[] = [
     accessible: true,
     kidsFriendly: true,
     description:
-      'Большой парк у реки, где можно гулять и кататься на велосипеде.',
+      'Большой парк у реки для прогулок на свежем воздухе. Можно пройтись пешком у воды или выбрать велосипедную прогулку.',
   },
   {
     externalId: 'seed-15',
@@ -213,31 +213,39 @@ const places: SeedPlace[] = [
     rating: 4.6,
     cuisine: ['georgian'],
     avgCheck: 1900,
-    description: `${DEMO} Грузинская кухня и живая музыка.`,
+    description: `${DEMO} В грузинском ресторане можно совместить ужин с живой музыкой. Подойдёт для вечера, когда хочется послушать выступление за столиком и попробовать блюда грузинской кухни.`,
   },
 ];
 
 const prisma = new PrismaClient();
 
 async function seedPlaces(): Promise<void> {
-  const operations = places.map(({ externalId, ...place }) => {
-    const data = {
-      cuisine: [],
-      avgCheck: null,
-      accessible: null,
-      kidsFriendly: null,
-      description: null,
-      ...place,
-      source: 'seed',
-    };
+  const rows = places.map((place) => ({
+    cuisine: [],
+    avgCheck: null,
+    accessible: null,
+    kidsFriendly: null,
+    description: null,
+    ...place,
+    source: 'seed',
+  }));
 
-    return prisma.place.upsert({
+  if (process.argv.includes('--missing-only')) {
+    const { count } = await prisma.place.createMany({
+      data: rows,
+      skipDuplicates: true,
+    });
+    console.log(`Добавлено стартовых мест: ${count}`);
+    return;
+  }
+
+  const operations = rows.map(({ externalId, ...data }) =>
+    prisma.place.upsert({
       where: { externalId },
       create: { ...data, externalId },
       update: data,
-    });
-  });
-
+    }),
+  );
   await prisma.$transaction(operations);
   console.log(`Готово. Стартовых мест: ${places.length}`);
 }

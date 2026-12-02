@@ -51,9 +51,8 @@ export const SearchPlacesQuerySchema = z.object({
 export type SearchPlacesQuery = z.infer<typeof SearchPlacesQuerySchema>;
 export type SearchPlacesParams = z.input<typeof SearchPlacesQuerySchema>;
 
-export const SemanticSearchQuerySchema = z.object({
+export const SemanticSearchQuerySchema = SearchPlacesQuerySchema.extend({
   q: z.string().trim().min(2).max(300),
-  city: z.string().trim().min(1).optional(),
   limit: z.coerce.number().int().min(1).max(20).default(8),
 });
 export type SemanticSearchQuery = z.infer<typeof SemanticSearchQuerySchema>;
