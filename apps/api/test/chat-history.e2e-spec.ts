@@ -1,0 +1,207 @@
+import type { INestApplication } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { Test } from '@nestjs/testing';
+import {
+  ChatResponseSchema,
+  ConversationSchema,
+  ConversationSummarySchema,
+  type Place,
+} from '@tuda-suda/contracts';
+import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
+import { randomUUID } from 'node:crypto';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { z } from 'zod';
+import { AppModule } from '../src/app.module';
+import { CHAT_TOOLS } from '../src/chat/chat.tools';
+import { LlmService } from '../src/chat/llm.service';
+import { HttpErrorFilter } from '../src/common/http-error.filter';
+import { YandexRatingWorker } from '../src/geo/yandex-rating.worker';
+import { PrismaService } from '../src/prisma/prisma.service';
+import { RagIndexWorker } from '../src/rag/rag-index.worker';
+
+const place: Place = {
+  id: 'coffee',
+  name: 'Coffee Roast',
+  category: 'cafe',
+  cuisine: [],
+  address: 'Толмачёва, 25',
+  city: 'Екатеринбург',
+  lat: 56.84,
+  lon: 60.61,
+  rating: 4.9,
+  ratingSource: 'yandex',
+  avgCheck: null,
+  accessible: null,
+  kidsFriendly: null,
+  description: 'Подают завтраки.',
+};
+
+describe('Chat history (e2e)', () => {
+  let app: INestApplication<App>;
+  const users: string[] = [];
+  const guestConversations: string[] = [];
+  const complete = jest.fn((messages: ChatCompletionMessageParam[]) =>
+    messages.at(-1)?.role === 'tool'
+      ? { role: 'assistant', content: 'Вот кофейня.' }
+      : {
+          role: 'assistant',
+          content: null,
+          tool_calls: [
+            {
+              id: 'search',
+              type: 'function',
+              function: { name: 'search_places', arguments: '{}' },
+            },
+          ],
+        },
+  );
+
+  async function startApp() {
+    const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(LlmService)
+      .useValue({ complete })
+      .overrideProvider(CHAT_TOOLS)
+      .useValue({
+        listDefinitions: () => [],
+        execute: () => ({ output: [place], places: [place] }),
+      })
+      .overrideProvider(YandexRatingWorker)
+      .useValue({})
+      .overrideProvider(RagIndexWorker)
+      .useValue({})
+      .compile();
+    const instance = module.createNestApplication<INestApplication<App>>();
+    instance.useGlobalFilters(new HttpErrorFilter());
+    await instance.init();
+    return instance;
+  }
+
+  async function createUser() {
+    const { id } = await app.get(PrismaService).user.create({
+      data: {
+        email: `${randomUUID()}@chat-history.test`,
+        name: 'History test',
+        passwordHash: 'test',
+      },
+    });
+    users.push(id);
+    return app.get(JwtService).sign({ sub: id });
+  }
+
+  beforeEach(async () => {
+    complete.mockClear();
+    app = await startApp();
+  });
+
+  afterEach(async () => {
+    const db = app.get(PrismaService);
+    try {
+      await db.$transaction([
+        db.user.deleteMany({ where: { id: { in: users.splice(0) } } }),
+        db.conversation.deleteMany({
+          where: { id: { in: guestConversations.splice(0) }, userId: null },
+        }),
+      ]);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('restores a conversation after restarting the API and restricts access to the owner', async () => {
+    const owner = await createUser();
+    const other = await createUser();
+    const first = await request(app.getHttpServer())
+      .post('/chat')
+      .auth(owner, { type: 'bearer' })
+      .send({ message: 'Посоветуй кофейню' })
+      .expect(200);
+    const { conversationId } = ChatResponseSchema.parse(first.body);
+    const path = `/chat/conversations/${conversationId}`;
+
+    await app.close();
+    app = await startApp();
+    await request(app.getHttpServer()).get('/chat/conversations').expect(401);
+    await request(app.getHttpServer()).get(path).expect(404);
+    await request(app.getHttpServer())
+      .get(path)
+      .auth(other, { type: 'bearer' })
+      .expect(404);
+    await request(app.getHttpServer())
+      .post('/chat')
+      .auth(other, { type: 'bearer' })
+      .send({ conversationId, message: 'Продолжим' })
+      .expect(404);
+
+    const list = await request(app.getHttpServer())
+      .get('/chat/conversations')
+      .auth(owner, { type: 'bearer' })
+      .expect(200);
+    expect(z.array(ConversationSummarySchema).parse(list.body)).toEqual([
+      expect.objectContaining({
+        id: conversationId,
+        title: 'Посоветуй кофейню',
+      }),
+    ]);
+
+    complete.mockClear();
+    const second = await request(app.getHttpServer())
+      .post('/chat')
+      .auth(owner, { type: 'bearer' })
+      .send({ conversationId, message: 'А где она?' })
+      .expect(200);
+    expect(ChatResponseSchema.parse(second.body).conversationId).toBe(
+      conversationId,
+    );
+    expect(complete.mock.calls[0][0].slice(1, 4)).toEqual([
+      { role: 'user', content: 'Посоветуй кофейню' },
+      { role: 'assistant', content: 'Вот кофейня.' },
+      { role: 'user', content: 'А где она?' },
+    ]);
+
+    const history = await request(app.getHttpServer())
+      .get(path)
+      .auth(owner, { type: 'bearer' })
+      .expect(200);
+    const { messages } = ConversationSchema.parse(history.body);
+    expect(messages.map(({ role }) => role)).toEqual([
+      'user',
+      'assistant',
+      'user',
+      'assistant',
+    ]);
+    expect(messages[1].places).toEqual([place]);
+  });
+
+  it('keeps guest conversations accessible by ID and rejects an invalid token', async () => {
+    await request(app.getHttpServer())
+      .post('/chat')
+      .auth('invalid', { type: 'bearer' })
+      .send({ message: 'Привет' })
+      .expect(401);
+    const result = await request(app.getHttpServer())
+      .post('/chat')
+      .send({ message: 'Привет' })
+      .expect(200);
+    const { conversationId } = ChatResponseSchema.parse(result.body);
+    guestConversations.push(conversationId);
+    const history = await request(app.getHttpServer())
+      .get(`/chat/conversations/${conversationId}`)
+      .expect(200);
+    expect(ConversationSchema.parse(history.body).messages).toHaveLength(2);
+  });
+
+  it('blocks the eleventh message before calling the model and counts each user separately', async () => {
+    const owner = await createUser();
+    const other = await createUser();
+    const send = (token: string) =>
+      request(app.getHttpServer())
+        .post('/chat')
+        .auth(token, { type: 'bearer' })
+        .send({ message: 'Посоветуй кофейню' });
+    for (let i = 0; i < 10; i += 1) await send(owner).expect(200);
+    await send(owner).expect(429).expect('Retry-After', /^\d+$/);
+    expect(complete).toHaveBeenCalledTimes(20);
+    await send(other).expect(200);
+  });
+});
