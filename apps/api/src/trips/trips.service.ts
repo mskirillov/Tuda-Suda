@@ -1,6 +1,17 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma, type Trip as TripRow } from '@prisma/client';
-import type { CreateTripBody, Trip, TripDetails } from '@tuda-suda/contracts';
+import {
+  isVisitBeforeTripStart,
+  VISIT_BEFORE_TRIP_START,
+  type CreateTripBody,
+  type Trip,
+  type TripDetails,
+  type UpdateTripPlaceBody,
+} from '@tuda-suda/contracts';
 import { toPlaceDto } from '../places/place.mapper';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -101,6 +112,40 @@ export class TripsService {
     } catch (error) {
       this.rethrowMissingTrip(error);
     }
+    return { ok: true };
+  }
+
+  async updatePlace(
+    userId: string,
+    id: string,
+    placeId: string,
+    body: UpdateTripPlaceBody,
+  ) {
+    const where = { tripId: id, placeId, trip: { userId } };
+    const { plannedAt, note } = body;
+    const data: Prisma.TripPlaceUpdateManyMutationInput = {};
+    if (typeof plannedAt === 'string') {
+      const visit = await this.prisma.tripPlace.findFirst({
+        where,
+        select: { trip: { select: { startDate: true } } },
+      });
+      if (!visit) throw new NotFoundException('Место в поездке не найдено');
+      const startDate =
+        visit.trip.startDate?.toISOString().slice(0, 10) ?? null;
+      if (isVisitBeforeTripStart(plannedAt, startDate)) {
+        throw new BadRequestException(VISIT_BEFORE_TRIP_START);
+      }
+    }
+    if (plannedAt !== undefined) {
+      data.plannedAt = plannedAt === null ? null : new Date(plannedAt);
+    }
+    if (note !== undefined) data.note = note;
+
+    const { count } = await this.prisma.tripPlace.updateMany({
+      where,
+      data,
+    });
+    if (!count) throw new NotFoundException('Место в поездке не найдено');
     return { ok: true };
   }
 

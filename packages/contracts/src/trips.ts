@@ -42,7 +42,21 @@ export const AddTripPlaceSchema = z.object({ placeId: z.string().min(1) });
 export type AddTripPlaceBody = z.infer<typeof AddTripPlaceSchema>;
 
 export const UpdateTripPlaceSchema = z.object({
-  plannedAt: z.string().datetime({ offset: true }).nullable().optional(),
+  plannedAt: z.string().datetime({ offset: true })
+    .refine((value) => Number.isFinite(Date.parse(value)), 'Укажи корректную дату визита')
+    .nullable().optional(),
   note: z.string().max(300).nullable().optional(),
+}).refine(({ plannedAt, note }) => plannedAt !== undefined || note !== undefined, {
+  message: 'Укажи дату визита или заметку',
 });
 export type UpdateTripPlaceBody = z.infer<typeof UpdateTripPlaceSchema>;
+
+export const VISIT_BEFORE_TRIP_START = 'Визит нельзя назначить раньше начала поездки';
+
+export function isVisitBeforeTripStart(plannedAt: string, startDate: string | null): boolean {
+  // Compare the visit's calendar date in its supplied offset before converting to UTC.
+  return startDate !== null && plannedAt.slice(0, 10) < startDate;
+}
+
+export const IcsSchema = z.object({ filename: z.string(), content: z.string() });
+export type TripIcs = z.infer<typeof IcsSchema>;

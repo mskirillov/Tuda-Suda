@@ -13,6 +13,10 @@ const EnvSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   DATABASE_URL: z.string().url(),
   WEB_ORIGIN: z.string().default('http://localhost:3000'),
+  TRUST_PROXY: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
   JWT_SECRET: z.string().min(16, 'JWT_SECRET слишком короткий'),
   OPENAI_API_KEY: z.string().default(''),
   OPENAI_BASE_URL: z.string().url().optional(),
@@ -24,6 +28,7 @@ const EnvSchema = z.object({
     .transform((value) => value === 'true'),
   YANDEX_GEOCODER_KEY: z.string().default(''),
   YANDEX_SEARCH_KEY: z.string().default(''),
+  APIFY_TOKEN: z.string().trim().default(''),
   MCP_URL: z.string().url().default('http://localhost:4100/mcp'),
 });
 

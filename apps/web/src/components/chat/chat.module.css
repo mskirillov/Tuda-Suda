@@ -11,10 +11,72 @@
 }
 
 .toolbar {
+  position: relative;
   display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   justify-content: flex-end;
   padding: 8px;
   border-bottom: 1px solid var(--line);
+}
+
+.historyMenu {
+  position: absolute;
+  z-index: 2;
+  inset: calc(100% + 4px) 8px auto;
+  max-block-size: min(16rem, 42dvh);
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 14%);
+}
+
+.historyMenu > p {
+  margin: 0;
+  padding: 6px 8px;
+}
+
+.historyList {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historyItem {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 3px;
+  padding: 7px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+}
+
+.historyItem:hover,
+.historyItem[aria-current='true'] {
+  border-color: var(--line);
+  background: var(--bg);
+}
+
+.historyItem span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.historyItem time {
+  font-size: 13px;
+}
+
+.historyItem:disabled {
+  cursor: wait;
 }
 
 .feed {
@@ -24,6 +86,7 @@
   flex-direction: column;
   gap: 10px;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   padding: 12px;
 }
 
@@ -39,7 +102,7 @@
 }
 
 .suggestion,
-.places button {
+.places li > button {
   width: 100%;
   min-height: 36px;
   padding: 7px 9px;
@@ -51,12 +114,12 @@
 }
 
 .suggestion:hover,
-.places button:hover {
+.places li > button:hover {
   border-color: var(--focus);
 }
 
 .suggestion:focus-visible,
-.places button:focus-visible {
+.places li > button:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -93,7 +156,12 @@
   list-style: none;
 }
 
-.places button {
+.places li > button {
+  display: grid;
+  gap: 4px;
+}
+
+.placeHeading {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -101,7 +169,7 @@
   gap: 2px 8px;
 }
 
-.places button[aria-pressed='true'] {
+.places li > button[aria-pressed='true'] {
   border-color: var(--yellow);
   box-shadow: inset 0 0 0 1px var(--yellow);
 }
@@ -110,6 +178,68 @@
   color: var(--muted);
   font-size: 13px;
   white-space: nowrap;
+}
+
+.placeMeta {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.placeDescription {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 13px;
+}
+
+.reviews {
+  margin-top: 4px;
+}
+
+.reviewsDialog {
+  inline-size: min(40rem, calc(100% - 12px));
+  max-inline-size: none;
+  max-block-size: calc(100dvh - 16px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.reviewsDialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.reviewsHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+}
+
+.reviewsHeader h2,
+.reviewsHeader p {
+  margin: 0;
+}
+
+.reviewsHeader h2 {
+  font-size: 1rem;
+}
+
+.reviewsFrame {
+  display: block;
+  inline-size: 100%;
+  block-size: 500px;
+  border: 0;
+}
+
+.reviewsSource {
+  display: inline-block;
+  margin: 12px;
+  text-decoration: underline;
 }
 
 .typing {

@@ -4,12 +4,13 @@ const rubles = new Intl.NumberFormat('ru-RU', {
   maximumFractionDigits: 0,
 });
 
-export function formatRating(rating: number | null): string {
+export function formatRating(rating: number | null, source?: 'yandex'): string {
   if (rating === null) {
     return 'нет рейтинга';
   }
 
-  return `★ ${rating.toFixed(1)}`;
+  const score = rating.toFixed(1);
+  return source === 'yandex' ? `★ ${score.replace('.', ',')} · Яндекс Карты` : `★ ${score}`;
 }
 
 export function formatCheck(avgCheck: number | null): string {

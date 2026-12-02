@@ -34,7 +34,7 @@ export function PlaceCard({
             {place.name}
           </button>
         </h3>
-        <span className={styles.rating}>{formatRating(place.rating)}</span>
+        <span className={styles.rating}>{formatRating(place.rating, place.ratingSource)}</span>
       </div>
       <div className={styles.meta}>
         {CATEGORY_LABELS[place.category]}

@@ -1,30 +1,33 @@
 import type { ChatMessage, ChatRequest } from '@tuda-suda/contracts';
 import { create } from 'zustand';
-import { sendChat } from '@/lib/api/chat';
+import { getConversation, sendChat } from '@/lib/api/chat';
 import { useMapStore } from './mapStore';
 
-type ChatStatus = 'idle' | 'loading' | 'error';
+type ChatStatus = 'idle' | 'loading' | 'opening' | 'error';
+type ChatAction =
+  { type: 'send'; request: ChatRequest } | { type: 'open'; id: string };
 
 interface ChatState {
   conversationId: string | null;
   messages: ChatMessage[];
   status: ChatStatus;
   error: string | null;
-  failedRequest: ChatRequest | null;
+  failedAction: ChatAction | null;
   send: (text: string) => Promise<void>;
+  openConversation: (id: string) => Promise<void>;
   retry: () => Promise<void>;
   reset: () => void;
 }
 
 const initialState: Pick<
   ChatState,
-  'conversationId' | 'messages' | 'status' | 'error' | 'failedRequest'
+  'conversationId' | 'messages' | 'status' | 'error' | 'failedAction'
 > = {
   conversationId: null,
   messages: [],
   status: 'idle',
   error: null,
-  failedRequest: null,
+  failedAction: null,
 };
 
 let nextMessageId = 0;
@@ -46,13 +49,41 @@ function makeMessage(
 export const useChatStore = create<ChatState>()((set, get) => {
   let activeRequest: AbortController | null = null;
 
-  async function run(request: ChatRequest): Promise<void> {
+  async function run(action: ChatAction): Promise<void> {
+    activeRequest?.abort();
     const controller = new AbortController();
     activeRequest = controller;
-    set({ status: 'loading', error: null, failedRequest: null });
+    const opening = action.type === 'open';
+    set({
+      status: opening ? 'opening' : 'loading',
+      error: null,
+      failedAction: null,
+    });
 
     try {
-      const response = await sendChat(request, controller.signal);
+      if (opening) {
+        const { id, messages } = await getConversation(
+          action.id,
+          controller.signal,
+        );
+        if (activeRequest !== controller) return;
+
+        const lastPlaces = messages.findLast(
+          (message) =>
+            message.role === 'assistant' && message.places.length > 0,
+        )?.places;
+        const map = useMapStore.getState();
+        if (
+          lastPlaces ||
+          get().messages.some(({ places }) => places === map.places)
+        ) {
+          map.setPlaces(lastPlaces ?? []);
+        }
+        set({ conversationId: id, messages, status: 'idle' });
+        return;
+      }
+
+      const response = await sendChat(action.request, controller.signal);
       if (activeRequest !== controller) return;
 
       set((state) => ({
@@ -72,8 +103,12 @@ export const useChatStore = create<ChatState>()((set, get) => {
       set({
         status: 'error',
         error:
-          error instanceof Error ? error.message : 'Не удалось получить ответ',
-        failedRequest: request,
+          error instanceof Error
+            ? error.message
+            : opening
+              ? 'Не удалось открыть диалог'
+              : 'Не удалось получить ответ',
+        failedAction: action,
       });
     } finally {
       if (activeRequest === controller) activeRequest = null;
@@ -85,25 +120,33 @@ export const useChatStore = create<ChatState>()((set, get) => {
     send: async (text) => {
       const message = text.trim();
       const { conversationId, status } = get();
-      if (!message || status === 'loading') return;
+      if (!message || status === 'loading' || status === 'opening') return;
 
       const location = useMapStore.getState().userLocation;
       set((state) => ({
         messages: [...state.messages, makeMessage('user', message)],
       }));
       await run({
-        message,
-        conversationId: conversationId ?? undefined,
-        location: location ?? undefined,
+        type: 'send',
+        request: {
+          message,
+          conversationId: conversationId ?? undefined,
+          location: location ?? undefined,
+        },
       });
     },
+    openConversation: (id) => run({ type: 'open', id }),
     retry: async () => {
-      const { status, failedRequest } = get();
-      if (status === 'error' && failedRequest) await run(failedRequest);
+      const { status, failedAction } = get();
+      if (status === 'error' && failedAction) await run(failedAction);
     },
     reset: () => {
       activeRequest?.abort();
       activeRequest = null;
+      const map = useMapStore.getState();
+      if (get().messages.some(({ places }) => places === map.places)) {
+        map.setPlaces([]);
+      }
       set(initialState);
     },
   };

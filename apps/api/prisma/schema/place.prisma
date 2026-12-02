@@ -9,6 +9,8 @@ model Place {
   lat                     Float
   lon                     Float
   rating                  Float?
+  yandexRatingUpdatedAt   DateTime?
+  yandexRatingNextCheckAt DateTime?
   avgCheck                Int?
   accessible              Boolean?
   kidsFriendly            Boolean?

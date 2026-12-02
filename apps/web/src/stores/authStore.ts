@@ -8,6 +8,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { getCurrentUser } from '@/lib/api/auth';
 import { ApiError, setAuthToken } from '@/lib/api/client';
 import { USE_MOCKS } from '@/lib/config';
+import { useChatStore } from './chatStore';
 
 interface AuthState {
   token: string | null;
@@ -25,8 +26,10 @@ export const useAuthStore = create<AuthState>()(
 
       function updateSession(session: AuthResponse | null) {
         const token = session?.token ?? null;
+        const user = session?.user ?? null;
+        if (get().user?.id !== user?.id) useChatStore.getState().reset();
         setAuthToken(USE_MOCKS ? null : token);
-        set({ token, user: session?.user ?? null, ready: true });
+        set({ token, user, ready: true });
       }
 
       async function restore() {
