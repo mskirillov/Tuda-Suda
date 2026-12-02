@@ -11,10 +11,72 @@
 }
 
 .toolbar {
+  position: relative;
   display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   justify-content: flex-end;
   padding: 8px;
   border-bottom: 1px solid var(--line);
+}
+
+.historyMenu {
+  position: absolute;
+  z-index: 2;
+  inset: calc(100% + 4px) 8px auto;
+  max-block-size: min(16rem, 42dvh);
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 14%);
+}
+
+.historyMenu > p {
+  margin: 0;
+  padding: 6px 8px;
+}
+
+.historyList {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historyItem {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 3px;
+  padding: 7px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+}
+
+.historyItem:hover,
+.historyItem[aria-current='true'] {
+  border-color: var(--line);
+  background: var(--bg);
+}
+
+.historyItem span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.historyItem time {
+  font-size: 13px;
+}
+
+.historyItem:disabled {
+  cursor: wait;
 }
 
 .feed {
