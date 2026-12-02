@@ -1,7 +1,7 @@
 .frame {
   position: relative;
   flex: 1;
-  min-height: 280px;
+  min-height: var(--map-min-height, 280px);
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -16,7 +16,8 @@
 .status {
   position: relative;
   display: grid;
-  min-height: 280px;
+  min-height: var(--map-min-height, 280px);
+  height: 100%;
   align-items: center;
   margin: 0;
   padding: 1rem;
@@ -62,8 +63,8 @@
 
 .hint {
   position: absolute;
+  top: 0.75rem;
   right: 0.75rem;
-  bottom: 0.75rem;
   left: 0.75rem;
   margin: 0;
   padding: 0.5rem 0.75rem;
@@ -82,10 +83,5 @@
   .status {
     height: calc(100% - var(--mobile-sheet-height, 0px));
     min-height: 0;
-  }
-
-  .hint {
-    top: 0.75rem;
-    bottom: auto;
   }
 }

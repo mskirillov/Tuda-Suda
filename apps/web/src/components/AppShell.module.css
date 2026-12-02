@@ -38,6 +38,12 @@
   min-height: 0;
 }
 
+@media (min-width: 641px) {
+  .shell:has(> .content > [data-home]) {
+    height: 100dvh;
+  }
+}
+
 @media (max-width: 640px) {
   .header {
     padding: 8px 12px;
