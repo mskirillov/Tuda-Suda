@@ -8,12 +8,20 @@ import { connectPlaceMarkers } from './placeMarkers';
 import { loadYmaps, type YandexMapInstance } from './ymaps';
 import styles from './YandexMap.module.css';
 
-export function YandexMap() {
+export function YandexMap({
+  store = useMapStore,
+}: {
+  store?: typeof useMapStore;
+}) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<string | null>(
-    YANDEX_MAPS_KEY ? 'Загружаем карту…' : 'Нет ключа NEXT_PUBLIC_YANDEX_MAPS_KEY',
+    YANDEX_MAPS_KEY
+      ? 'Загружаем карту…'
+      : 'Нет ключа NEXT_PUBLIC_YANDEX_MAPS_KEY',
   );
-  const geolocationUnavailable = useGeolocation(status === null);
+  const geolocationUnavailable = useGeolocation(
+    status === null && store === useMapStore,
+  );
 
   useEffect(() => {
     const container = containerRef.current;
@@ -24,18 +32,25 @@ export function YandexMap() {
     let disconnectMarkers: (() => void) | undefined;
 
     void loadYmaps(YANDEX_MAPS_KEY)
-      .then(({ YMap, YMapDefaultSchemeLayer, YMapDefaultFeaturesLayer, YMapMarker }) => {
-        if (cancelled) return;
+      .then(
+        ({
+          YMap,
+          YMapDefaultSchemeLayer,
+          YMapDefaultFeaturesLayer,
+          YMapMarker,
+        }) => {
+          if (cancelled) return;
 
-        const { center, zoom } = useMapStore.getState();
-        map = new YMap(container, {
-          location: { center: [center.lon, center.lat], zoom },
-        });
-        map.addChild(new YMapDefaultSchemeLayer());
-        map.addChild(new YMapDefaultFeaturesLayer());
-        disconnectMarkers = connectPlaceMarkers(map, YMapMarker);
-        setStatus(null);
-      })
+          const { center, zoom } = store.getState();
+          map = new YMap(container, {
+            location: { center: [center.lon, center.lat], zoom },
+          });
+          map.addChild(new YMapDefaultSchemeLayer());
+          map.addChild(new YMapDefaultFeaturesLayer());
+          disconnectMarkers = connectPlaceMarkers(map, YMapMarker, store);
+          setStatus(null);
+        },
+      )
       .catch(() => {
         if (cancelled) return;
         map?.destroy();
@@ -48,7 +63,7 @@ export function YandexMap() {
       disconnectMarkers?.();
       map?.destroy();
     };
-  }, []);
+  }, [store]);
 
   return (
     <div className={styles.frame}>
@@ -58,7 +73,11 @@ export function YandexMap() {
         role="region"
         aria-label="Карта мест"
       />
-      {status && <p className={styles.status} role="status">{status}</p>}
+      {status && (
+        <p className={styles.status} role="status">
+          {status}
+        </p>
+      )}
       {geolocationUnavailable && (
         <p className={styles.hint} role="status">
           Геолокация недоступна. Укажи город в поиске.

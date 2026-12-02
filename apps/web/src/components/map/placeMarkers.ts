@@ -1,16 +1,17 @@
 import type { LatLon, Place } from '@tuda-suda/contracts';
 import { formatRating } from '@/lib/format';
-import { useMapStore } from '@/stores/mapStore';
+import type { useMapStore } from '@/stores/mapStore';
 import styles from './YandexMap.module.css';
 import type { YandexMapInstance, YandexMapsApi } from './ymaps';
 
 export function connectPlaceMarkers(
   map: YandexMapInstance,
   YMapMarker: YandexMapsApi['YMapMarker'],
+  store: typeof useMapStore,
 ): () => void {
   let markers: { id: string; button: HTMLButtonElement; marker: object }[] = [];
   let userMarker: object | undefined;
-  const { places, selectedId, select, userLocation } = useMapStore.getState();
+  const { places, selectedId, select, userLocation } = store.getState();
 
   function renderPlaces(places: Place[]) {
     for (const { marker } of markers) map.removeChild(marker);
@@ -52,7 +53,10 @@ export function connectPlaceMarkers(
     dot.className = styles.userLocation;
     dot.setAttribute('role', 'img');
     dot.setAttribute('aria-label', 'Ваше местоположение');
-    userMarker = new YMapMarker({ coordinates: [location.lon, location.lat] }, dot);
+    userMarker = new YMapMarker(
+      { coordinates: [location.lon, location.lat] },
+      dot,
+    );
     map.addChild(userMarker);
   }
 
@@ -60,9 +64,12 @@ export function connectPlaceMarkers(
   updateSelection(selectedId);
   renderUserLocation(userLocation);
 
-  return useMapStore.subscribe((state, previous) => {
+  return store.subscribe((state, previous) => {
     if (state.places !== previous.places) renderPlaces(state.places);
-    if (state.places !== previous.places || state.selectedId !== previous.selectedId) {
+    if (
+      state.places !== previous.places ||
+      state.selectedId !== previous.selectedId
+    ) {
       updateSelection(state.selectedId);
     }
     if (state.userLocation !== previous.userLocation) {
