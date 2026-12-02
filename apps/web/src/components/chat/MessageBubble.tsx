@@ -1,6 +1,11 @@
-import type { ChatMessage, Place } from '@tuda-suda/contracts';
-import { formatRating } from '@/lib/format';
+import {
+  CATEGORY_LABELS,
+  type ChatMessage,
+  type Place,
+} from '@tuda-suda/contracts';
+import { formatCheck, formatRating } from '@/lib/format';
 import { useMapStore } from '@/stores/mapStore';
+import { YandexReviews } from './YandexReviews';
 import styles from './chat.module.css';
 
 export function MessageBubble({ message }: { message: ChatMessage }) {
@@ -22,20 +27,47 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
       <p className={styles.text}>{message.content}</p>
       {message.places.length > 0 && (
         <ul className={styles.places} aria-label="Места из ответа">
-          {message.places.map((place) => (
-            <li key={place.id}>
-              <button
-                type="button"
-                aria-pressed={selectedId === place.id}
-                onClick={() => showPlace(place)}
-              >
-                <span>{place.name}</span>
-                <span className={styles.rating}>
-                  {formatRating(place.rating)}
-                </span>
-              </button>
-            </li>
-          ))}
+          {message.places.map((place) => {
+            const check = formatCheck(place.avgCheck);
+            const address = place.address.trim() || place.city;
+            const description = place.description?.trim();
+
+            return (
+              <li key={place.id}>
+                <button
+                  type="button"
+                  aria-pressed={selectedId === place.id}
+                  onClick={() => showPlace(place)}
+                >
+                  <span className={styles.placeHeading}>
+                    <strong>{place.name}</strong>
+                    <span className={styles.rating}>
+                      {formatRating(place.rating, place.ratingSource)}
+                    </span>
+                  </span>
+                  <span className={styles.placeMeta}>
+                    {CATEGORY_LABELS[place.category]}
+                    {check && ` · ${check}`}
+                  </span>
+                  {address && (
+                    <span className={styles.placeMeta}>{address}</span>
+                  )}
+                  {description && (
+                    <span className={styles.placeDescription}>
+                      {description}
+                    </span>
+                  )}
+                </button>
+                {place.yandexOrganizationId && (
+                  <YandexReviews
+                    organizationId={place.yandexOrganizationId}
+                    placeName={place.name}
+                    address={place.address}
+                  />
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </article>

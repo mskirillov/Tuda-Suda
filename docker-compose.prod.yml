@@ -37,6 +37,7 @@ services:
       SEED_DEMO_PLACES: ${SEED_DEMO_PLACES:-false}
       YANDEX_GEOCODER_KEY: ${YANDEX_GEOCODER_KEY:-}
       YANDEX_SEARCH_KEY: ${YANDEX_SEARCH_KEY:-}
+      APIFY_TOKEN: ${APIFY_TOKEN:-}
       MCP_URL: http://mcp:4100/mcp
     depends_on:
       db:

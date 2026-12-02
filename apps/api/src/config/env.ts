@@ -24,6 +24,7 @@ const EnvSchema = z.object({
     .transform((value) => value === 'true'),
   YANDEX_GEOCODER_KEY: z.string().default(''),
   YANDEX_SEARCH_KEY: z.string().default(''),
+  APIFY_TOKEN: z.string().trim().default(''),
   MCP_URL: z.string().url().default('http://localhost:4100/mcp'),
 });
 
