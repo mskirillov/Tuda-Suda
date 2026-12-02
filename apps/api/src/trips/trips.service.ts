@@ -1,6 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type Trip as TripRow } from '@prisma/client';
-import type { CreateTripBody, Trip, TripDetails } from '@tuda-suda/contracts';
+import type {
+  CreateTripBody,
+  Trip,
+  TripDetails,
+  UpdateTripPlaceBody,
+} from '@tuda-suda/contracts';
 import { toPlaceDto } from '../places/place.mapper';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -101,6 +106,27 @@ export class TripsService {
     } catch (error) {
       this.rethrowMissingTrip(error);
     }
+    return { ok: true };
+  }
+
+  async updatePlace(
+    userId: string,
+    id: string,
+    placeId: string,
+    body: UpdateTripPlaceBody,
+  ) {
+    const data: Prisma.TripPlaceUpdateManyMutationInput = {};
+    if (body.plannedAt !== undefined) {
+      data.plannedAt =
+        body.plannedAt === null ? null : new Date(body.plannedAt);
+    }
+    if (body.note !== undefined) data.note = body.note;
+
+    const { count } = await this.prisma.tripPlace.updateMany({
+      where: { tripId: id, placeId, trip: { userId } },
+      data,
+    });
+    if (!count) throw new NotFoundException('Место в поездке не найдено');
     return { ok: true };
   }
 
