@@ -2,11 +2,21 @@ import {
   ConflictException,
   Inject,
   Injectable,
+  NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import type { ChatRequest, ChatResponse, Place } from '@tuda-suda/contracts';
-import { randomUUID } from 'node:crypto';
+import type { Prisma } from '@prisma/client';
+import {
+  PlaceSchema,
+  type ChatRequest,
+  type ChatResponse,
+  type Conversation,
+  type ConversationSummary,
+  type Place,
+} from '@tuda-suda/contracts';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
+import { z } from 'zod';
+import { PrismaService } from '../prisma/prisma.service';
 import { CHAT_TOOLS, type ChatTools } from './chat.tools';
 import { LlmService } from './llm.service';
 
@@ -14,8 +24,8 @@ const MAX_STEPS = 4;
 const MAX_CALLS_PER_STEP = 4;
 const MAX_PLACES = 10;
 const MAX_HISTORY_MESSAGES = 10;
-const MAX_CONVERSATIONS = 500;
-const HISTORY_TTL_MS = 30 * 60 * 1000;
+const MAX_LISTED_CONVERSATIONS = 30;
+const StoredPlacesSchema = z.array(PlaceSchema).catch([]);
 const SYSTEM_PROMPT = [
   'Ты помощник «Туда-Сюда». Отвечай кратко по-русски.',
   'Если все условия можно передать отдельными полями, вызови search_places. Город передавай в city, сохраняй действующие ограничения из диалога.',
@@ -29,7 +39,16 @@ const SYSTEM_PROMPT = [
 ].join(' ');
 
 type HistoryMessage = { role: 'user' | 'assistant'; content: string };
-type Conversation = { history: HistoryMessage[]; expiresAt: number };
+
+function visibleConversation(
+  id: string,
+  userId?: string,
+): Prisma.ConversationWhereInput {
+  // The random ID is the access credential for guest conversations.
+  return userId
+    ? { id, OR: [{ userId }, { userId: null }] }
+    : { id, userId: null };
+}
 
 function parseToolArguments(raw: string): unknown {
   try {
@@ -41,41 +60,106 @@ function parseToolArguments(raw: string): unknown {
 
 @Injectable()
 export class ChatService {
-  private readonly conversations = new Map<string, Conversation>();
   private readonly pending = new Set<string>();
 
   constructor(
     private readonly llm: LlmService,
     @Inject(CHAT_TOOLS) private readonly tools: ChatTools,
+    private readonly prisma: PrismaService,
   ) {}
 
-  async reply(request: ChatRequest): Promise<ChatResponse> {
-    const requestedId = request.conversationId;
-    const saved = requestedId ? this.conversations.get(requestedId) : undefined;
-    const activeId =
-      requestedId && saved && saved.expiresAt > Date.now()
-        ? requestedId
-        : undefined;
-    const conversationId = activeId ?? randomUUID();
-    const history = activeId ? (saved?.history ?? []) : [];
+  async reply(request: ChatRequest, userId?: string): Promise<ChatResponse> {
+    const userMessage = { role: 'user', content: request.message } as const;
+    const conversationId = request.conversationId;
+    if (!conversationId) {
+      const answer = await this.answer(request, [userMessage]);
+      const conversation = await this.prisma.conversation.create({
+        data: {
+          userId,
+          title: Array.from(request.message).slice(0, 60).join(''),
+          messages: { create: this.exchange(userMessage, answer) },
+        },
+        select: { id: true },
+      });
+      return { conversationId: conversation.id, ...answer };
+    }
 
+    const conversation = await this.prisma.conversation.findFirst({
+      where: visibleConversation(conversationId, userId),
+      select: { id: true },
+    });
+    if (!conversation) throw new NotFoundException('Диалог не найден');
     if (this.pending.has(conversationId)) {
       throw new ConflictException('Дождитесь ответа на предыдущее сообщение');
     }
     this.pending.add(conversationId);
 
     try {
-      const userMessage = { role: 'user', content: request.message } as const;
-      const answer = await this.answer(request, [...history, userMessage]);
-      this.remember(conversationId, [
-        ...history,
+      const history = await this.prisma.chatMessage.findMany({
+        where: { conversationId },
+        select: { role: true, content: true },
+        orderBy: { id: 'desc' },
+        take: MAX_HISTORY_MESSAGES,
+      });
+      const answer = await this.answer(request, [
+        ...history.reverse(),
         userMessage,
-        { role: 'assistant', content: answer.reply },
       ]);
+      await this.prisma.conversation.update({
+        where: { id: conversationId },
+        data: {
+          updatedAt: new Date(),
+          messages: { create: this.exchange(userMessage, answer) },
+        },
+      });
       return { conversationId, ...answer };
     } finally {
       this.pending.delete(conversationId);
     }
+  }
+
+  async listConversations(userId: string): Promise<ConversationSummary[]> {
+    const rows = await this.prisma.conversation.findMany({
+      where: { userId },
+      select: { id: true, title: true, updatedAt: true },
+      orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+      take: MAX_LISTED_CONVERSATIONS,
+    });
+    return rows.map(({ updatedAt, ...row }) => ({
+      ...row,
+      updatedAt: updatedAt.toISOString(),
+    }));
+  }
+
+  async getConversation(id: string, userId?: string): Promise<Conversation> {
+    const conversation = await this.prisma.conversation.findFirst({
+      where: visibleConversation(id, userId),
+      select: {
+        id: true,
+        title: true,
+        messages: { orderBy: { id: 'asc' } },
+      },
+    });
+    if (!conversation) throw new NotFoundException('Диалог не найден');
+    return {
+      ...conversation,
+      messages: conversation.messages.map(
+        ({ id, role, content, places, createdAt }) => ({
+          id: String(id),
+          role,
+          content,
+          places: StoredPlacesSchema.parse(places),
+          createdAt: createdAt.toISOString(),
+        }),
+      ),
+    };
+  }
+
+  private exchange(
+    userMessage: HistoryMessage,
+    { reply, places }: Omit<ChatResponse, 'conversationId'>,
+  ): Prisma.ChatMessageCreateWithoutConversationInput[] {
+    return [userMessage, { role: 'assistant', content: reply, places }];
   }
 
   private async answer(
@@ -157,17 +241,5 @@ export class ChatService {
       if (error instanceof ServiceUnavailableException) throw error;
       return { output: { error: 'Не удалось выполнить поиск' } };
     }
-  }
-
-  private remember(id: string, history: HistoryMessage[]): void {
-    this.conversations.delete(id);
-    if (this.conversations.size >= MAX_CONVERSATIONS) {
-      const oldest = this.conversations.keys().next();
-      if (!oldest.done) this.conversations.delete(oldest.value);
-    }
-    this.conversations.set(id, {
-      history: history.slice(-MAX_HISTORY_MESSAGES),
-      expiresAt: Date.now() + HISTORY_TTL_MS,
-    });
   }
 }

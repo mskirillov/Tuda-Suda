@@ -28,6 +28,7 @@ services:
       <<: *postgres-env
       PORT: 4000
       WEB_ORIGIN: ${PUBLIC_URL:?Set PUBLIC_URL in .env.prod}
+      TRUST_PROXY: 'true'
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env.prod}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
