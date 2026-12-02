@@ -89,6 +89,81 @@
   color: var(--error);
 }
 
+.calendar {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.calendarHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.calendarHeader h2 {
+  margin: 0;
+}
+
+.calendarActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.calendarDay {
+  margin: 20px 0 8px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.calendarDay::first-letter {
+  text-transform: uppercase;
+}
+
+.visitList {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.visitForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto auto;
+  gap: 8px 12px;
+  align-items: end;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.visitForm strong,
+.visitForm p {
+  grid-column: 1 / -1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.visitForm label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.visitForm input,
+.visitForm textarea {
+  width: 100%;
+  min-width: 0;
+}
+
+.visitForm textarea {
+  resize: vertical;
+}
+
 @media (max-width: 800px) {
   .create {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -101,6 +176,14 @@
   .tripMap {
     order: -1;
     min-height: max(240px, 42dvh);
+  }
+
+  .visitForm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .visitForm label {
+    grid-column: 1 / -1;
   }
 }
 

@@ -51,5 +51,12 @@ export const UpdateTripPlaceSchema = z.object({
 });
 export type UpdateTripPlaceBody = z.infer<typeof UpdateTripPlaceSchema>;
 
+export const VISIT_BEFORE_TRIP_START = 'Визит нельзя назначить раньше начала поездки';
+
+export function isVisitBeforeTripStart(plannedAt: string, startDate: string | null): boolean {
+  // Compare the visit's calendar date in its supplied offset before converting to UTC.
+  return startDate !== null && plannedAt.slice(0, 10) < startDate;
+}
+
 export const IcsSchema = z.object({ filename: z.string(), content: z.string() });
 export type TripIcs = z.infer<typeof IcsSchema>;

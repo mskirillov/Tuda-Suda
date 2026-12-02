@@ -1,13 +1,14 @@
 'use client';
 
-import type { TripDetails } from '@tuda-suda/contracts';
+import type { TripDetails, UpdateTripPlaceBody } from '@tuda-suda/contracts';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { YandexMap } from '@/components/map/YandexMap';
 import { PlaceCard } from '@/components/places/PlaceCard';
-import { deleteTrip, getTrip, removePlaceFromTrip } from '@/lib/api/trips';
+import { deleteTrip, getTrip, removePlaceFromTrip, updateTripPlace } from '@/lib/api/trips';
 import { createMapStore } from '@/stores/mapStore';
+import { TripCalendar } from './TripCalendar';
 import { TripMetadata } from './TripMetadata';
 import styles from './trips.module.css';
 
@@ -87,6 +88,21 @@ export function TripView({ id }: { id: string }) {
     }
   }
 
+  async function saveVisit(placeId: string, changes: UpdateTripPlaceBody) {
+    setPending('calendar');
+    try {
+      await updateTripPlace(id, placeId, changes);
+      setTrip((current) => current && {
+        ...current,
+        places: current.places.map((visit) =>
+          visit.place.id === placeId ? { ...visit, ...changes } : visit,
+        ),
+      });
+    } finally {
+      setPending(null);
+    }
+  }
+
   return (
     <>
       <Link className={styles.back} href="/trips">
@@ -143,6 +159,9 @@ export function TripView({ id }: { id: string }) {
               <YandexMap store={mapStore} />
             </section>
           </div>
+          {trip.places.length > 0 && (
+            <TripCalendar trip={trip} busy={pending !== null} onSave={saveVisit} />
+          )}
         </>
       ) : (
         !error && <p role="status">Загружаем поездку…</p>
