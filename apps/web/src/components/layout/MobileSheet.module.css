@@ -20,6 +20,30 @@
   grid-area: places;
 }
 
+@media (min-width: 641px) {
+  .section {
+    min-height: 0;
+  }
+
+  .chat {
+    --chat-panel-height: auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .chat > :last-child {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .places {
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+  }
+}
+
 @media (max-width: 640px) {
   .sheet {
     position: absolute;

@@ -1,9 +1,13 @@
 import {
   CreateTripSchema,
+  isVisitBeforeTripStart,
   TripDetailsSchema,
+  UpdateTripPlaceSchema,
+  VISIT_BEFORE_TRIP_START,
   type CreateTripBody,
   type Trip,
   type TripDetails,
+  type UpdateTripPlaceBody,
 } from '@tuda-suda/contracts';
 import { ApiError } from '@/lib/api/client';
 import { MOCK_PLACES } from './places';
@@ -66,5 +70,20 @@ export const mockTrips = {
   removePlace(id: string, placeId: string): void {
     const trip = getStoredTrip(id);
     trip.places = trip.places.filter((item) => item.place.id !== placeId);
+  },
+
+  updatePlace(id: string, placeId: string, body: UpdateTripPlaceBody): void {
+    const trip = getStoredTrip(id);
+    const visit = trip.places.find(({ place }) => place.id === placeId);
+    if (!visit) throw new ApiError(404, 'Место в поездке не найдено');
+
+    const { plannedAt, note } = UpdateTripPlaceSchema.parse(body);
+    if (typeof plannedAt === 'string' && isVisitBeforeTripStart(plannedAt, trip.startDate)) {
+      throw new ApiError(400, VISIT_BEFORE_TRIP_START);
+    }
+    if (plannedAt !== undefined) {
+      visit.plannedAt = plannedAt === null ? null : new Date(plannedAt).toISOString();
+    }
+    if (note !== undefined) visit.note = note;
   },
 };

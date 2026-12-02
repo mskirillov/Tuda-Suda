@@ -1,10 +1,12 @@
 import {
+  IcsSchema,
   OkSchema,
   TripDetailsSchema,
   TripSchema,
   type CreateTripBody,
   type Trip,
   type TripDetails,
+  type UpdateTripPlaceBody,
 } from '@tuda-suda/contracts';
 import { z } from 'zod';
 import { USE_MOCKS } from '@/lib/config';
@@ -62,4 +64,41 @@ export async function removePlaceFromTrip(tripId: string, placeId: string) {
     OkSchema,
     { method: 'DELETE' },
   );
+}
+
+export async function updateTripPlace(
+  tripId: string,
+  placeId: string,
+  body: UpdateTripPlaceBody,
+) {
+  if (USE_MOCKS) {
+    mockTrips.updatePlace(tripId, placeId, body);
+    return { ok: true as const };
+  }
+  return request(
+    `/trips/${encodeURIComponent(tripId)}/places/${encodeURIComponent(placeId)}`,
+    OkSchema,
+    { method: 'PATCH', body: JSON.stringify(body) },
+  );
+}
+
+export async function downloadTripIcs(tripId: string) {
+  const { filename, content } = USE_MOCKS
+    ? {
+        filename: `tuda-suda-${tripId}.ics`,
+        content: 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Tuda-Suda//Mock Calendar//RU\r\nEND:VCALENDAR\r\n',
+      }
+    : await request(`/trips/${encodeURIComponent(tripId)}/ics`, IcsSchema);
+
+  const url = URL.createObjectURL(new Blob([content], { type: 'text/calendar;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  try {
+    link.click();
+  } finally {
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 }

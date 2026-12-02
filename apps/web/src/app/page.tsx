@@ -6,7 +6,7 @@ import styles from './page.module.css';
 
 export default function HomePage() {
   return (
-    <main className={styles.home}>
+    <main className={styles.home} data-home>
       <section className={styles.map} aria-labelledby="map-title">
         <h2 id="map-title" className={styles.mapTitle}>Карта</h2>
         <YandexMap />
