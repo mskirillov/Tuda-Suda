@@ -4,18 +4,23 @@ import {
   Delete,
   Get,
   Param,
+  Patch,
   Post,
   UseGuards,
 } from '@nestjs/common';
 import {
   AddTripPlaceSchema,
   CreateTripSchema,
+  UpdateTripPlaceSchema,
   type AddTripPlaceBody,
   type CreateTripBody,
+  type TripIcs,
+  type UpdateTripPlaceBody,
 } from '@tuda-suda/contracts';
 import { JwtGuard } from '../auth/jwt.guard';
 import { UserId } from '../auth/user-id.decorator';
 import { ZodPipe } from '../common/zod.pipe';
+import { buildIcs } from './ics';
 import { TripsService } from './trips.service';
 
 @Controller('trips')
@@ -46,6 +51,15 @@ export class TripsController {
     return this.trips.remove(userId, id);
   }
 
+  @Get(':id/ics')
+  async exportIcs(
+    @UserId() userId: string,
+    @Param('id') id: string,
+  ): Promise<TripIcs> {
+    const trip = await this.trips.get(userId, id);
+    return { filename: `tuda-suda-${trip.id}.ics`, content: buildIcs(trip) };
+  }
+
   @Post(':id/places')
   addPlace(
     @UserId() userId: string,
@@ -53,6 +67,16 @@ export class TripsController {
     @Body(new ZodPipe(AddTripPlaceSchema)) body: AddTripPlaceBody,
   ) {
     return this.trips.addPlace(userId, id, body.placeId);
+  }
+
+  @Patch(':id/places/:placeId')
+  updatePlace(
+    @UserId() userId: string,
+    @Param('id') id: string,
+    @Param('placeId') placeId: string,
+    @Body(new ZodPipe(UpdateTripPlaceSchema)) body: UpdateTripPlaceBody,
+  ) {
+    return this.trips.updatePlace(userId, id, placeId, body);
   }
 
   @Delete(':id/places/:placeId')
