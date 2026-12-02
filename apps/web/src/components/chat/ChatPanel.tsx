@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useAuthStore } from '@/stores/authStore';
 import { useChatStore } from '@/stores/chatStore';
+import { ChatHistory } from './ChatHistory';
 import { MessageBubble } from './MessageBubble';
 import styles from './chat.module.css';
 
@@ -13,16 +15,25 @@ const SUGGESTIONS = [
 ];
 
 export function ChatPanel() {
+  const userId = useAuthStore((state) => state.user?.id);
+  return <ChatPanelContent key={userId} />;
+}
+
+function ChatPanelContent() {
+  const ready = useAuthStore((state) => state.ready);
+  const canReadHistory = useAuthStore((state) => state.ready && !!state.token);
+  const conversationId = useChatStore((state) => state.conversationId);
   const messages = useChatStore((state) => state.messages);
   const status = useChatStore((state) => state.status);
   const error = useChatStore((state) => state.error);
   const send = useChatStore((state) => state.send);
+  const openConversation = useChatStore((state) => state.openConversation);
   const retry = useChatStore((state) => state.retry);
   const reset = useChatStore((state) => state.reset);
   const [draft, setDraft] = useState('');
   const feedRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const loading = status === 'loading';
+  const busy = status === 'loading' || status === 'opening';
 
   useEffect(() => {
     const feed = feedRef.current;
@@ -30,7 +41,7 @@ export function ChatPanel() {
   }, [messages.length, status]);
 
   function submit(text: string) {
-    if (loading || !text.trim()) return;
+    if (!ready || busy || !text.trim()) return;
     void send(text);
     setDraft('');
     inputRef.current?.focus();
@@ -44,15 +55,28 @@ export function ChatPanel() {
 
   return (
     <div className={styles.panel}>
-      {messages.length > 0 && (
+      {(canReadHistory || messages.length > 0 || busy) && (
         <div className={styles.toolbar}>
-          <button
-            className="btn btn-ghost"
-            type="button"
-            onClick={startNewChat}
-          >
-            Новый чат
-          </button>
+          {canReadHistory && (
+            <ChatHistory
+              activeId={conversationId}
+              disabled={busy}
+              onSelect={(id) => {
+                void openConversation(id);
+                setDraft('');
+                inputRef.current?.focus();
+              }}
+            />
+          )}
+          {(messages.length > 0 || busy) && (
+            <button
+              className="btn btn-ghost"
+              type="button"
+              onClick={startNewChat}
+            >
+              Новый чат
+            </button>
+          )}
         </div>
       )}
       <div
@@ -61,7 +85,7 @@ export function ChatPanel() {
         aria-label="Сообщения чата"
         ref={feedRef}
       >
-        {messages.length === 0 && (
+        {messages.length === 0 && status !== 'opening' && (
           <div className={styles.empty}>
             <p>Спросите, куда сходить, или выберите подсказку.</p>
             <div className={styles.suggestions}>
@@ -70,6 +94,7 @@ export function ChatPanel() {
                   className={styles.suggestion}
                   key={suggestion}
                   type="button"
+                  disabled={!ready || busy}
                   onClick={() => submit(suggestion)}
                 >
                   {suggestion}
@@ -81,7 +106,8 @@ export function ChatPanel() {
         {messages.map((message) => (
           <MessageBubble key={message.id} message={message} />
         ))}
-        {loading && (
+        {status === 'opening' && <p role="status">Открываем диалог…</p>}
+        {status === 'loading' && (
           <div
             className={styles.typing}
             role="status"
@@ -126,7 +152,7 @@ export function ChatPanel() {
         <button
           className="btn"
           type="submit"
-          disabled={loading || !draft.trim()}
+          disabled={!ready || busy || !draft.trim()}
         >
           Отправить
         </button>
