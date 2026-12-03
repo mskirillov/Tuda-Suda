@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto';
 import { env } from '../config/env';
 import { PrismaService } from '../prisma/prisma.service';
 import { GeocoderService } from './geocoder.service';
+import { withDemoRating } from './service-demo-rating';
 import { fetchYandex } from './yandex-response';
 import {
   YandexSearchCache,
@@ -232,7 +233,7 @@ export class YandexSearchService {
       const meta = properties.CompanyMetaData;
       const [lon, lat] = geometry.coordinates;
       const id = YandexOrganizationIdSchema.safeParse(meta.id);
-      return {
+      return withDemoRating({
         id: `yandex-live-${meta.id}`,
         name: meta.name,
         category: guessCategory(
@@ -249,7 +250,7 @@ export class YandexSearchService {
         kidsFriendly: null,
         description: describeOrganization(meta),
         yandexOrganizationId: id.success ? id.data : undefined,
-      };
+      });
     });
   }
 

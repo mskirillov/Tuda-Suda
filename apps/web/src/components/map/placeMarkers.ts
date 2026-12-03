@@ -19,11 +19,13 @@ export function connectPlaceMarkers(
     markers = places.map((place) => {
       const button = document.createElement('button');
       const rating = formatRating(place.rating);
+      const demo = place.ratingSource === 'service_demo';
       button.type = 'button';
       button.className = styles.marker;
-      button.textContent = place.rating === null ? '●' : rating;
-      button.title = place.name;
-      button.setAttribute('aria-label', `${place.name}, ${rating}`);
+      button.textContent = place.rating === null || demo ? '●' : rating;
+      const label = `${place.name}, ${demo ? formatRating(place.rating, place.ratingSource) : rating}`;
+      button.title = demo ? label : place.name;
+      button.setAttribute('aria-label', label);
       button.addEventListener('click', (event) => {
         event.stopPropagation();
         select(place.id);

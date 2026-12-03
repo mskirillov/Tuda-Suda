@@ -15,6 +15,7 @@ import {
 import { createClient } from 'redis';
 import { z } from 'zod';
 import { env } from '../config/env';
+import { withDemoRating } from './service-demo-rating';
 
 const CacheEntrySchema = z.object({
   places: z
@@ -31,6 +32,11 @@ const StoredVisitSchema = TripPlaceSchema.omit({ place: true }).extend({
   placeJson: z.string(),
 });
 const DAY_MS = 86_400_000;
+
+const UPDATE_CACHED_SEARCH = `
+if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
+return redis.call('SET', KEYS[1], ARGV[2], 'XX', 'KEEPTTL')
+`;
 
 const UPDATE_SAVED_VISIT = `
 local saved = redis.call('HGET', KEYS[1], ARGV[1])
@@ -72,10 +78,24 @@ export class YandexSearchCache implements OnModuleInit, OnModuleDestroy {
   async get(key: string): Promise<YandexSearchCacheEntry | undefined> {
     if (!this.client?.isReady) return;
     try {
-      const value = await this.client.get(`yandex:organizations:v1:${key}`);
+      const cacheKey = `yandex:organizations:v1:${key}`;
+      const value = await this.client.get(cacheKey);
       if (!value) return;
       const entry = CacheEntrySchema.safeParse(JSON.parse(value));
-      if (entry.success && entry.data.expiresAt > Date.now()) return entry.data;
+      if (!entry.success || entry.data.expiresAt <= Date.now()) return;
+
+      const cached = entry.data;
+      if (cached.places.some(({ rating }) => rating === null)) {
+        cached.places = cached.places.map(withDemoRating);
+        // Fill in older entries while keeping their original expiration.
+        await this.client
+          .eval(UPDATE_CACHED_SEARCH, {
+            keys: [cacheKey],
+            arguments: [value, JSON.stringify(cached)],
+          })
+          .catch(() => undefined);
+      }
+      if (cached.expiresAt > Date.now()) return cached;
     } catch {
       // The search can proceed even when the cache is unavailable.
     }

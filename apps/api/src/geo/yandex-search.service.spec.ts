@@ -70,6 +70,7 @@ describe('Yandex live search', () => {
                 id,
                 name: 'Кофейня',
                 address: 'Адрес филиала ' + id,
+                rating: 3.2,
                 ...(id === '200' && {
                   Categories: [{ name: 'Кофейня' }, { name: 'Кондитерская' }],
                   Hours: { text: 'ежедневно 09:00–21:00' },
@@ -103,12 +104,18 @@ describe('Yandex live search', () => {
       'yandex-live-100',
     ]);
     expect(first.places[0]).toMatchObject({
-      rating: null,
+      ratingSource: 'service_demo',
       yandexOrganizationId: '200',
       description:
         'Кофейня · Кондитерская. Часы работы: ежедневно 09:00–21:00. Особенности: кнопка вызова персонала.',
       yandexSearchExpiresAt: Date.now() + sevenDaysMs,
     });
+    for (const { rating, ratingSource } of first.places) {
+      expect([4.7, 4.8, 4.9, 5]).toContain(rating);
+      expect(ratingSource).toBe('service_demo');
+    }
+    const [cachedEntry] = entries.values();
+    expect(cachedEntry?.places[0].rating).toBe(first.places[0].rating);
     expect(first.places[1].description).toBe(
       'В Яндекс Картах есть только базовые сведения об этом месте.',
     );
@@ -137,6 +144,9 @@ describe('Yandex live search', () => {
     const refreshed = await restarted.searchLive(input);
     expect(refreshed.reference?.key).toBe(first.reference?.key);
     expect(refreshed.reference?.fetchedAt).toBe(Date.now());
+    expect(refreshed.places.map(({ rating }) => rating)).toEqual(
+      first.places.map(({ rating }) => rating),
+    );
     await expect(restarted.restoreLivePlaces(first.reference)).resolves.toEqual(
       [],
     );
@@ -148,6 +158,15 @@ describe('Yandex live search', () => {
       }),
     ).resolves.toEqual([]);
     expect(fetch).toHaveBeenCalledTimes(2);
+
+    const otherSearch = await restarted.searchLive({
+      ...input,
+      text: 'другая формулировка',
+    });
+    expect(otherSearch.reference?.key).not.toBe(first.reference?.key);
+    expect(otherSearch.places.map(({ rating }) => rating)).toEqual(
+      first.places.map(({ rating }) => rating),
+    );
   });
 
   it('retries a rejected search on the next request', async () => {

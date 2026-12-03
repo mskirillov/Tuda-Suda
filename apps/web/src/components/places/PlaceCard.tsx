@@ -35,9 +35,7 @@ export function PlaceCard({
           </button>
         </h3>
         <span className={styles.rating}>
-          {place.yandexSearchExpiresAt === undefined
-            ? formatRating(place.rating, place.ratingSource)
-            : 'Яндекс Карты'}
+          {formatRating(place.rating, place.ratingSource)}
         </span>
       </div>
       <div className={styles.meta}>
