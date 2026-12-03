@@ -153,7 +153,7 @@ export class McpTools implements ChatTools {
     }
 
     try {
-      const places = await this.yandex.searchLive({
+      const { places, reference } = await this.yandex.searchLive({
         text,
         area,
         location: area ? undefined : location,
@@ -166,7 +166,7 @@ export class McpTools implements ChatTools {
           : extraRequirements
             ? 'Вот результаты поиска Яндекс Карт. Дополнительные условия стоит уточнить у организации.'
             : 'Вот что нашлось в Яндекс Картах.';
-      return { output: null, directReply, places };
+      return { output: null, directReply, places, yandexPlacesRef: reference };
     } catch (error) {
       if (error instanceof NotFoundException) {
         return {

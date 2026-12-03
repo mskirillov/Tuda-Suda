@@ -1,5 +1,6 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import {
+  YandexCacheRefSchema,
   YandexOrganizationIdSchema,
   type ImportPlacesBody,
   type LatLon,
@@ -12,7 +13,10 @@ import { env } from '../config/env';
 import { PrismaService } from '../prisma/prisma.service';
 import { GeocoderService } from './geocoder.service';
 import { fetchYandex } from './yandex-response';
-import { YandexSearchCache } from './yandex-search-cache.service';
+import {
+  YandexSearchCache,
+  type YandexSearchCacheEntry,
+} from './yandex-search-cache.service';
 
 const CompanyMetaDataSchema = z.object({
   id: z.string().min(1),
@@ -76,7 +80,18 @@ function guessCategory(names: string[]): PlaceCategory {
 }
 
 const IMPORT_LIMIT = 20;
-const LIVE_CARD_MS = 5 * 60_000;
+const MAX_LIVE_CARD_SECONDS = 7 * 86_400;
+const YandexPlacesRefSchema = z.object({
+  key: YandexCacheRefSchema,
+  fetchedAt: z.number().int().positive(),
+});
+
+export type YandexPlacesRef = z.infer<typeof YandexPlacesRefSchema>;
+
+interface LiveSearchResult {
+  places: Place[];
+  reference?: YandexPlacesRef;
+}
 
 function describeOrganization(
   meta: z.infer<typeof CompanyMetaDataSchema>,
@@ -109,7 +124,7 @@ interface LiveSearch {
 
 @Injectable()
 export class YandexSearchService {
-  private readonly pending = new Map<string, Promise<Place[]>>();
+  private readonly pending = new Map<string, Promise<LiveSearchResult>>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -117,9 +132,13 @@ export class YandexSearchService {
     private readonly cache: YandexSearchCache,
   ) {}
 
-  searchLive(input: LiveSearch): Promise<Place[]> {
+  searchLive(input: LiveSearch): Promise<LiveSearchResult> {
+    const ttlSeconds = Math.min(
+      env.YANDEX_CACHE_TTL_SECONDS,
+      MAX_LIVE_CARD_SECONDS,
+    );
     const span = !input.area || input.nearby ? '0.06,0.06' : '0.3,0.3';
-    const hash = createHash('sha256')
+    const key = createHash('sha256')
       .update(
         JSON.stringify([
           input.text.toLowerCase(),
@@ -128,48 +147,78 @@ export class YandexSearchService {
           input.location?.lon,
           input.limit,
           span,
-          env.YANDEX_CACHE_TTL_SECONDS,
+          ttlSeconds,
         ]),
       )
       .digest('hex');
-    const key = hash;
     const pending = this.pending.get(key);
     if (pending) return pending;
 
-    const result = this.loadLivePlaces(key, input, span).finally(() => {
-      this.pending.delete(key);
-    });
+    const result = this.loadLivePlaces(key, input, span, ttlSeconds).finally(
+      () => {
+        this.pending.delete(key);
+      },
+    );
     this.pending.set(key, result);
     return result;
+  }
+
+  async restoreLivePlaces(reference: unknown): Promise<Place[]> {
+    const parsed = YandexPlacesRefSchema.safeParse(reference);
+    if (!parsed.success) return [];
+
+    const { key, fetchedAt } = parsed.data;
+    if (fetchedAt + MAX_LIVE_CARD_SECONDS * 1000 <= Date.now()) return [];
+
+    const cached = await this.cache.get(key);
+    if (!cached || cached.fetchedAt !== fetchedAt) return [];
+    return this.toLiveCards(cached, key);
   }
 
   private async loadLivePlaces(
     key: string,
     input: LiveSearch,
     span: string,
-  ): Promise<Place[]> {
+    ttlSeconds: number,
+  ): Promise<LiveSearchResult> {
     if (!env.YANDEX_SEARCH_KEY) {
       throw new ServiceUnavailableException('Не задан YANDEX_SEARCH_KEY');
     }
-    let entry = await this.cache.get(key);
-    let availableInCache = entry !== undefined;
-    if (!entry) {
+
+    let cached = await this.cache.get(key);
+    if (!cached) {
       const places = await this.fetchLivePlaces(input, span);
       const fetchedAt = Date.now();
-      const expiresAt = fetchedAt + env.YANDEX_CACHE_TTL_SECONDS * 1000;
-      entry = { places, fetchedAt, expiresAt };
-      availableInCache = await this.cache.put(key, entry);
+      const entry = {
+        places,
+        fetchedAt,
+        expiresAt: fetchedAt + ttlSeconds * 1000,
+      };
+
+      // Concurrent API instances share the first result saved for this key.
+      cached = (await this.cache.putIfAbsent(key, entry))
+        ? entry
+        : await this.cache.get(key);
+      if (!cached) return { places: this.toLiveCards(entry) };
     }
 
-    const yandexSearchExpiresAt = Math.min(
-      entry.expiresAt,
-      Date.now() + LIVE_CARD_MS,
-    );
+    return {
+      places: this.toLiveCards(cached, key),
+      ...(cached.places.length > 0 && {
+        reference: { key, fetchedAt: cached.fetchedAt },
+      }),
+    };
+  }
+
+  private toLiveCards(
+    entry: YandexSearchCacheEntry,
+    cacheKey?: string,
+  ): Place[] {
     return entry.places.map((place) => ({
       ...place,
-      yandexSearchExpiresAt,
-      ...(availableInCache &&
-        place.yandexOrganizationId && { yandexCacheRef: key }),
+      yandexSearchExpiresAt: entry.expiresAt,
+      ...(cacheKey &&
+        place.yandexOrganizationId && { yandexCacheRef: cacheKey }),
     }));
   }
 
