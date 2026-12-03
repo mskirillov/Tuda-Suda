@@ -38,6 +38,18 @@
   min-height: 0;
 }
 
+.attribution {
+  flex: none;
+  padding: 3px 16px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: end;
+}
+
+.attribution a {
+  color: inherit;
+}
+
 @media (min-width: 641px) {
   .shell:has(> .content > [data-home]) {
     height: 100dvh;

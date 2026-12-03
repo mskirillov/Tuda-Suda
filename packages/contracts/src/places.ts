@@ -32,7 +32,7 @@ export const PlaceSchema = z.object({
   lat: z.number().min(-90).max(90),
   lon: z.number().min(-180).max(180),
   rating: z.number().min(0).max(5).nullable(),
-  ratingSource: z.enum(['yandex', 'service_demo']).optional(),
+  ratingSource: z.enum(['yandex', 'service_demo', 'team']).optional(),
   serviceRating: z.number().min(0).max(5).optional(),
   avgCheck: z.number().nonnegative().nullable(),
   accessible: z.boolean().nullable(),
@@ -54,7 +54,7 @@ export const SearchPlacesQuerySchema = z.object({
   minRating: z.coerce.number().min(0).max(5).optional(),
   accessible: QueryBool.optional(),
   kidsFriendly: QueryBool.optional(),
-  limit: z.coerce.number().int().min(1).max(50).default(10),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
 });
 export type SearchPlacesQuery = z.infer<typeof SearchPlacesQuerySchema>;
 export type SearchPlacesParams = z.input<typeof SearchPlacesQuerySchema>;
