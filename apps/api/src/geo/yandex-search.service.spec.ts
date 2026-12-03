@@ -22,16 +22,21 @@ describe('Yandex live search', () => {
         entry && entry.expiresAt > Date.now() ? entry : undefined,
       );
     }),
-    put: jest.fn(
+    putIfAbsent: jest.fn(
       (
         key: string,
         entry: { places: Place[]; expiresAt: number; fetchedAt: number },
       ) => {
+        const existing = entries.get(key);
+        if (existing && existing.expiresAt > Date.now()) {
+          return Promise.resolve(false);
+        }
         entries.set(key, entry);
         return Promise.resolve(true);
       },
     ),
   };
+  const sevenDaysMs = 604_800_000;
   let service: YandexSearchService;
 
   function startService() {
@@ -93,18 +98,18 @@ describe('Yandex live search', () => {
       service.searchLive(input),
       service.searchLive(input),
     ]);
-    expect(first.map(({ id }) => id)).toEqual([
+    expect(first.places.map(({ id }) => id)).toEqual([
       'yandex-live-200',
       'yandex-live-100',
     ]);
-    expect(first[0]).toMatchObject({
+    expect(first.places[0]).toMatchObject({
       rating: null,
       yandexOrganizationId: '200',
       description:
         'Кофейня · Кондитерская. Часы работы: ежедневно 09:00–21:00. Особенности: кнопка вызова персонала.',
-      yandexSearchExpiresAt: Date.now() + 300_000,
+      yandexSearchExpiresAt: Date.now() + sevenDaysMs,
     });
-    expect(first[1].description).toBe(
+    expect(first.places[1].description).toBe(
       'В Яндекс Картах есть только базовые сведения об этом месте.',
     );
     expect(repeated).toEqual(first);
@@ -116,14 +121,32 @@ describe('Yandex live search', () => {
     expect((url as URL).searchParams.get('spn')).toBe('0.06,0.06');
     expect(upsert).not.toHaveBeenCalled();
 
-    jest.advanceTimersByTime(600_000);
-    const restored = await startService().searchLive(input);
-    expect(restored[0].yandexSearchExpiresAt).toBe(Date.now() + 300_000);
+    jest.advanceTimersByTime(sevenDaysMs - 1);
+    const restarted = startService();
+    await expect(restarted.searchLive(input)).resolves.toEqual(first);
+    await expect(restarted.restoreLivePlaces(first.reference)).resolves.toEqual(
+      first.places,
+    );
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(cache.put).toHaveBeenCalledTimes(1);
+    expect(cache.putIfAbsent).toHaveBeenCalledTimes(1);
 
-    jest.advanceTimersByTime(604_800_000 - 600_000);
-    await startService().searchLive(input);
+    jest.advanceTimersByTime(1);
+    await expect(restarted.restoreLivePlaces(first.reference)).resolves.toEqual(
+      [],
+    );
+    const refreshed = await restarted.searchLive(input);
+    expect(refreshed.reference?.key).toBe(first.reference?.key);
+    expect(refreshed.reference?.fetchedAt).toBe(Date.now());
+    await expect(restarted.restoreLivePlaces(first.reference)).resolves.toEqual(
+      [],
+    );
+    // An unexpired reference from a different fetch must also be rejected.
+    await expect(
+      restarted.restoreLivePlaces({
+        ...refreshed.reference,
+        fetchedAt: Date.now() - 1,
+      }),
+    ).resolves.toEqual([]);
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
@@ -138,7 +161,7 @@ describe('Yandex live search', () => {
       limit: 3,
     };
     await expect(service.searchLive(input)).rejects.toThrow('HTTP 403');
-    await expect(service.searchLive(input)).resolves.toEqual([]);
+    await expect(service.searchLive(input)).resolves.toEqual({ places: [] });
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 });

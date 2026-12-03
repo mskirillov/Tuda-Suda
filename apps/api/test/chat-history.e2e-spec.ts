@@ -18,6 +18,7 @@ import { LlmService } from '../src/chat/llm.service';
 import { YANDEX_SEARCH_TOOL } from '../src/chat/yandex-search.tool';
 import { HttpErrorFilter } from '../src/common/http-error.filter';
 import { YandexRatingWorker } from '../src/geo/yandex-rating.worker';
+import { YandexSearchService } from '../src/geo/yandex-search.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { RagIndexWorker } from '../src/rag/rag-index.worker';
 
@@ -62,6 +63,8 @@ describe('Chat history (e2e)', () => {
     places: [place],
   }));
 
+  const restoreLivePlaces = jest.fn<Promise<Place[]>, [unknown]>();
+
   async function startApp() {
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(LlmService)
@@ -71,6 +74,8 @@ describe('Chat history (e2e)', () => {
         listDefinitions: () => [],
         execute,
       })
+      .overrideProvider(YandexSearchService)
+      .useValue({ restoreLivePlaces })
       .overrideProvider(YandexRatingWorker)
       .useValue({})
       .overrideProvider(RagIndexWorker)
@@ -97,6 +102,7 @@ describe('Chat history (e2e)', () => {
   beforeEach(async () => {
     complete.mockClear();
     execute.mockClear();
+    restoreLivePlaces.mockReset().mockResolvedValue([]);
     app = await startApp();
   });
 
@@ -211,12 +217,14 @@ describe('Chat history (e2e)', () => {
     await send(other).expect(200);
   });
 
-  it('returns live Yandex cards without passing their data to the model or storing them in history', async () => {
+  it('restores cached Yandex cards in history and keeps only the reference in PostgreSQL', async () => {
     const owner = await createUser();
+    const yandexPlacesRef = { key: 'a'.repeat(64), fetchedAt: Date.now() };
     const livePlace = {
       ...place,
       name: 'Филиал из живого поиска',
-      yandexSearchExpiresAt: Date.now() + 300_000,
+      yandexSearchExpiresAt: yandexPlacesRef.fetchedAt + 604_800_000,
+      yandexCacheRef: yandexPlacesRef.key,
     };
     complete.mockReturnValueOnce({
       role: 'assistant',
@@ -235,6 +243,7 @@ describe('Chat history (e2e)', () => {
     execute.mockReturnValueOnce({
       output: null,
       places: [livePlace],
+      yandexPlacesRef,
       directReply: 'Вот что нашлось в Яндекс Картах.',
     });
 
@@ -248,16 +257,34 @@ describe('Chat history (e2e)', () => {
       result.body,
     );
     expect(places).toEqual([livePlace]);
-    expect(complete).toHaveBeenCalledTimes(1);
+    expect(result.body).not.toHaveProperty('yandexPlacesRef');
+    const stored = await app.get(PrismaService).chatMessage.findFirst({
+      where: { conversationId, role: 'assistant' },
+      select: { places: true, yandexPlacesRef: true },
+    });
+    expect(stored).toEqual({ places: [], yandexPlacesRef });
 
-    const history = await request(app.getHttpServer())
-      .get(`/chat/conversations/${conversationId}`)
-      .auth(owner, { type: 'bearer' })
-      .expect(200);
+    await app.close();
+    app = await startApp();
+    const readHistory = () =>
+      request(app.getHttpServer())
+        .get(`/chat/conversations/${conversationId}`)
+        .auth(owner, { type: 'bearer' })
+        .expect(200);
+
+    restoreLivePlaces.mockResolvedValueOnce([livePlace]);
+    const history = await readHistory();
     expect(ConversationSchema.parse(history.body).messages[1]).toMatchObject({
+      content: reply,
+      places: [livePlace],
+    });
+    expect(restoreLivePlaces).toHaveBeenCalledWith(yandexPlacesRef);
+
+    const expired = await readHistory();
+    expect(ConversationSchema.parse(expired.body).messages[1]).toMatchObject({
       content: reply,
       places: [],
     });
-    expect(JSON.stringify(history.body)).not.toContain(livePlace.name);
+    expect(complete).toHaveBeenCalledTimes(1);
   });
 });

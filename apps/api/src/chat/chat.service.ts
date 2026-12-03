@@ -16,6 +16,10 @@ import {
 } from '@tuda-suda/contracts';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
 import { z } from 'zod';
+import {
+  YandexSearchService,
+  type YandexPlacesRef,
+} from '../geo/yandex-search.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CHAT_TOOLS, type ChatTools } from './chat.tools';
 import { LlmService } from './llm.service';
@@ -30,6 +34,11 @@ const MAX_PLACES = 10;
 const MAX_HISTORY_MESSAGES = 10;
 const MAX_LISTED_CONVERSATIONS = 30;
 const StoredPlacesSchema = z.array(PlaceSchema).catch([]);
+
+type ChatAnswer = Omit<ChatResponse, 'conversationId'> & {
+  yandexPlacesRef?: YandexPlacesRef;
+};
+
 const SYSTEM_PROMPT = [
   'Ты помощник «Туда-Сюда». Отвечай кратко по-русски.',
   'Для поиска организаций, включая кафе, рестораны, бары, магазины и музеи, вызови search_yandex_organizations. Он нужен и для повторного поиска с уточнениями. Сохраняй город, тип места и условия из диалога. Если город неизвестен и геопозиции нет, спроси, где искать.',
@@ -70,6 +79,7 @@ export class ChatService {
     private readonly llm: LlmService,
     @Inject(CHAT_TOOLS) private readonly tools: ChatTools,
     private readonly prisma: PrismaService,
+    private readonly yandex: YandexSearchService,
   ) {}
 
   async reply(request: ChatRequest, userId?: string): Promise<ChatResponse> {
@@ -85,7 +95,11 @@ export class ChatService {
         },
         select: { id: true },
       });
-      return { conversationId: conversation.id, ...answer };
+      return {
+        conversationId: conversation.id,
+        reply: answer.reply,
+        places: answer.places,
+      };
     }
 
     const conversation = await this.prisma.conversation.findFirst({
@@ -116,7 +130,7 @@ export class ChatService {
           messages: { create: this.exchange(userMessage, answer) },
         },
       });
-      return { conversationId, ...answer };
+      return { conversationId, reply: answer.reply, places: answer.places };
     } finally {
       this.pending.delete(conversationId);
     }
@@ -147,21 +161,31 @@ export class ChatService {
     if (!conversation) throw new NotFoundException('Диалог не найден');
     return {
       ...conversation,
-      messages: conversation.messages.map(
-        ({ id, role, content, places, createdAt }) => ({
-          id: String(id),
-          role,
-          content,
-          places: StoredPlacesSchema.parse(places),
-          createdAt: createdAt.toISOString(),
-        }),
+      messages: await Promise.all(
+        conversation.messages.map(
+          async ({ id, role, content, places, createdAt, yandexPlacesRef }) => {
+            const savedPlaces = StoredPlacesSchema.parse(places);
+            if (yandexPlacesRef) {
+              savedPlaces.push(
+                ...(await this.yandex.restoreLivePlaces(yandexPlacesRef)),
+              );
+            }
+            return {
+              id: String(id),
+              role,
+              content,
+              places: savedPlaces,
+              createdAt: createdAt.toISOString(),
+            };
+          },
+        ),
       ),
     };
   }
 
   private exchange(
     userMessage: HistoryMessage,
-    { reply, places }: Omit<ChatResponse, 'conversationId'>,
+    { reply, places, yandexPlacesRef }: ChatAnswer,
   ): Prisma.ChatMessageCreateWithoutConversationInput[] {
     return [
       userMessage,
@@ -171,6 +195,7 @@ export class ChatService {
         places: places.filter(
           (place) => place.yandexSearchExpiresAt === undefined,
         ),
+        yandexPlacesRef,
       },
     ];
   }
@@ -178,7 +203,7 @@ export class ChatService {
   private async answer(
     request: ChatRequest,
     history: HistoryMessage[],
-  ): Promise<Omit<ChatResponse, 'conversationId'>> {
+  ): Promise<ChatAnswer> {
     const messages: ChatCompletionMessageParam[] = [
       {
         role: 'system',
@@ -221,6 +246,7 @@ export class ChatService {
         return {
           reply: result.directReply ?? YANDEX_SEARCH_UNAVAILABLE,
           places: result.places ?? [],
+          yandexPlacesRef: result.yandexPlacesRef,
         };
       }
       messages.push({

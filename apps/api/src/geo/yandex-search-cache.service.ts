@@ -26,7 +26,7 @@ const CacheEntrySchema = z.object({
   fetchedAt: z.number().int().positive(),
 });
 
-type CacheEntry = z.infer<typeof CacheEntrySchema>;
+export type YandexSearchCacheEntry = z.infer<typeof CacheEntrySchema>;
 const StoredVisitSchema = TripPlaceSchema.omit({ place: true }).extend({
   placeJson: z.string(),
 });
@@ -69,7 +69,7 @@ export class YandexSearchCache implements OnModuleInit, OnModuleDestroy {
     if (this.client?.isOpen) this.client.destroy();
   }
 
-  async get(key: string): Promise<CacheEntry | undefined> {
+  async get(key: string): Promise<YandexSearchCacheEntry | undefined> {
     if (!this.client?.isReady) return;
     try {
       const value = await this.client.get(`yandex:organizations:v1:${key}`);
@@ -81,10 +81,14 @@ export class YandexSearchCache implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  async put(key: string, entry: CacheEntry): Promise<boolean> {
+  async putIfAbsent(
+    key: string,
+    entry: YandexSearchCacheEntry,
+  ): Promise<boolean> {
     if (!this.client?.isReady) return false;
     const saved = await this.client
       .set(`yandex:organizations:v1:${key}`, JSON.stringify(entry), {
+        condition: 'NX',
         expiration: { type: 'PXAT', value: entry.expiresAt },
       })
       .catch(() => null);
