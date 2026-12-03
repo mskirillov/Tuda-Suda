@@ -83,7 +83,7 @@ PostgreSQL доступен на `127.0.0.1:5433`. Если у вас уже е�
 
 Набор `apps/api/prisma/ekaterinburg-catalog.json` содержит 50 карточек Екатеринбурга. Адреса, координаты и сведения об объектах основаны на данных [© OpenStreetMap](https://www.openstreetmap.org/copyright), лицензия ODbL. Подпись «Оценка команды» обозначает стартовую редакционную оценку.
 
-Запускайте импорт из `apps/api` командой `node --env-file=.env --experimental-strip-types prisma/import-ekaterinburg.mts`. При повторном запуске карточки обновляются по ID OpenStreetMap. В production выполните `docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T api node --experimental-strip-types prisma/import-ekaterinburg.mts` после обновления образа API.
+Запускайте импорт из `apps/api` командой `node --env-file=.env --experimental-strip-types prisma/import-ekaterinburg.mts`. При повторном запуске карточки обновляются по ID OpenStreetMap. В production после обновления образа API выполните `docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T api sh ./docker-entrypoint.sh node --experimental-strip-types prisma/import-ekaterinburg.mts`. Обёртка передаёт скрипту адрес базы из настроек контейнера.
 
 ## Поиск по смыслу
 
