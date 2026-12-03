@@ -15,7 +15,7 @@ import { PlaceCard } from './PlaceCard';
 import styles from './places.module.css';
 
 const DEFAULT_CITY = 'Екатеринбург';
-const PLACES_LIMIT = 20;
+const PLACES_LIMIT = 100;
 const FILTERS_LIMIT = 30;
 const SEMANTIC_LIMIT = 10;
 

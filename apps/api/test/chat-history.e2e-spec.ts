@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import {
+  CHAT_SUGGESTIONS,
   ChatResponseSchema,
   ConversationSchema,
   ConversationSummarySchema,
@@ -117,6 +118,38 @@ describe('Chat history (e2e)', () => {
       ]);
     } finally {
       await app.close();
+    }
+  });
+
+  it('answers a suggestion with catalog places without calling the model', async () => {
+    const owner = await createUser();
+    const db = app.get(PrismaService);
+    const suggestion = CHAT_SUGGESTIONS[0];
+    const museum = await db.place.create({
+      data: {
+        name: '00 Museum for chat test',
+        category: suggestion.category,
+        city: 'Екатеринбург',
+        address: 'Test address',
+        lat: 56.84,
+        lon: 60.61,
+        rating: 5,
+      },
+    });
+
+    try {
+      const result = await request(app.getHttpServer())
+        .post('/chat')
+        .auth(owner, { type: 'bearer' })
+        .send({ message: suggestion.message })
+        .expect(200);
+      const answer = ChatResponseSchema.parse(result.body);
+      expect(answer.reply).toBe(suggestion.reply);
+      expect(answer.places.some(({ id }) => id === museum.id)).toBe(true);
+      expect(complete).not.toHaveBeenCalled();
+      expect(execute).not.toHaveBeenCalled();
+    } finally {
+      await db.place.delete({ where: { id: museum.id } });
     }
   });
 

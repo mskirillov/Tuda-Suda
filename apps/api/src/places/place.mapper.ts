@@ -24,6 +24,9 @@ export function toPlaceDto(row: PlaceRow): Place {
     lat: row.lat,
     lon: row.lon,
     rating: row.rating,
+    ...(row.source === 'team' && row.rating !== null && {
+      ratingSource: 'team' as const,
+    }),
     ...(yandexOrganizationId?.success &&
       row.yandexRatingUpdatedAt &&
       row.rating !== null && {
