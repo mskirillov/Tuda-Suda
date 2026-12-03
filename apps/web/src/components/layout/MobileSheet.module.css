@@ -41,6 +41,7 @@
     overflow-y: auto;
     overscroll-behavior-y: contain;
     scrollbar-gutter: stable;
+    padding-block-end: calc(1rem + var(--catalog-credit-height, 0px));
   }
 }
 
@@ -54,7 +55,9 @@
     max-height: 100%;
     flex-direction: column;
     overflow: hidden;
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-bottom: calc(
+      env(safe-area-inset-bottom, 0px) + var(--catalog-credit-height, 0px)
+    );
     border-radius: 16px 16px 0 0;
     background: var(--surface);
     box-shadow: 0 -6px 20px rgb(0 0 0 / 18%);
