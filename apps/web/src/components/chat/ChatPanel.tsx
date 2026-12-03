@@ -100,7 +100,7 @@ function ChatPanelContent() {
           <div className={styles.empty}>
             <p>Спросите, куда сходить, или выберите подсказку.</p>
             <div className={styles.suggestions}>
-              {CHAT_SUGGESTIONS.map(({ message }) => (
+              {CHAT_SUGGESTIONS.map((message) => (
                 <button
                   className={styles.suggestion}
                   key={message}

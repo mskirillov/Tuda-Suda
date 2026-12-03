@@ -1,0 +1,95 @@
+.page {
+  width: min(100% - 32px, 800px);
+  margin-inline: auto;
+  padding-block: clamp(24px, 5vw, 56px);
+}
+
+.intro {
+  padding: clamp(20px, 5vw, 40px);
+  border-radius: var(--radius);
+  background: var(--green);
+  color: #fff;
+}
+
+.intro h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 5vw, 2.75rem);
+  line-height: 1.12;
+}
+
+.intro p {
+  margin-block: 12px 20px;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--yellow);
+  color: #1b1300;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.action:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.section {
+  margin-block-start: 28px;
+}
+
+.section h2 {
+  margin-block: 0 12px;
+}
+
+.section ul {
+  margin: 0;
+  padding-inline-start: 22px;
+}
+
+.section li + li {
+  margin-block-start: 6px;
+}
+
+.stack {
+  margin: 0;
+  padding-inline: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.stack div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: 12px;
+  padding-block: 10px;
+}
+
+.stack div + div {
+  border-block-start: 1px solid var(--line);
+}
+
+.stack dt {
+  font-weight: 700;
+}
+
+.stack dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+.team p {
+  margin-block: 6px;
+}
+
+@media (max-width: 480px) {
+  .stack div {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+}

@@ -1,0 +1,91 @@
+.screen {
+  display: grid;
+  flex: 1;
+  min-height: 60dvh;
+  place-items: center;
+  padding: clamp(16px, 5vw, 48px);
+}
+
+.panel {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: min(100%, 32rem);
+  padding: clamp(20px, 5vw, 36px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius, 12px);
+  background: var(--surface);
+  text-align: center;
+}
+
+.panel h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.panel p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--yellow, #f2a900);
+  color: #1b1300;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.action:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.standalone {
+  --bg: #f5efe6;
+  --text: #17231d;
+  --surface: #ffffff;
+  --muted: #5d6b63;
+  --line: #e2dacd;
+  --focus: #0e3d2c;
+
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  color-scheme: light;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.45;
+}
+
+.standalone .screen {
+  box-sizing: border-box;
+  min-height: 100dvh;
+}
+
+.standalone .panel {
+  box-sizing: border-box;
+}
+
+@media (prefers-color-scheme: dark) {
+  .standalone {
+    --bg: #0b2219;
+    --text: #eef3ef;
+    --surface: #123528;
+    --muted: #a9bbb1;
+    --line: #24493a;
+    --focus: #f2a900;
+
+    color-scheme: dark;
+  }
+}

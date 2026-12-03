@@ -26,7 +26,20 @@
   color: var(--yellow);
 }
 
-.logo:focus-visible {
+.about {
+  flex-shrink: 0;
+  margin-inline: clamp(8px, 2vw, 20px);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+.about:hover {
+  color: var(--yellow);
+}
+
+.logo:focus-visible,
+.about:focus-visible {
   outline: 2px solid var(--yellow);
   outline-offset: 4px;
 }
@@ -50,9 +63,39 @@
   color: inherit;
 }
 
+.shell:has(> .content > [data-home]) {
+  --catalog-credit-height: 1.5rem;
+
+  position: relative;
+}
+
+.shell:has(> .content > [data-home]) .attribution {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: 0;
+  inset-block-end: env(safe-area-inset-bottom, 0px);
+  display: flex;
+  min-height: var(--catalog-credit-height);
+  align-items: center;
+  gap: 0.25em;
+  padding-block: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+.shell:has(> .content > [data-home]) .attribution a {
+  pointer-events: auto;
+}
+
 @media (min-width: 641px) {
   .shell:has(> .content > [data-home]) {
     height: 100dvh;
+  }
+}
+
+@media (641px <= width < 1025px) {
+  .shell:has(> .content > [data-home]) .attribution {
+    inset-inline-end: 50%;
   }
 }
 

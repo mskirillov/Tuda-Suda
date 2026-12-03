@@ -1,5 +1,5 @@
 import type { LatLon, Place } from '@tuda-suda/contracts';
-import { formatRating } from '@/lib/format';
+import { formatPlaceRating, formatRating } from '@/lib/format';
 import type { useMapStore } from '@/stores/mapStore';
 import styles from './YandexMap.module.css';
 import type { YandexMapInstance, YandexMapsApi } from './ymaps';
@@ -18,13 +18,12 @@ export function connectPlaceMarkers(
 
     markers = places.map((place) => {
       const button = document.createElement('button');
-      const rating = formatRating(place.rating);
-      const demo = place.ratingSource === 'service_demo';
+      const rating = place.serviceRating ?? place.rating;
+      const label = `${place.name}, ${formatPlaceRating(place)}`;
       button.type = 'button';
       button.className = styles.marker;
-      button.textContent = place.rating === null || demo ? '●' : rating;
-      const label = `${place.name}, ${demo ? formatRating(place.rating, place.ratingSource) : rating}`;
-      button.title = demo ? label : place.name;
+      button.textContent = rating === null ? '●' : formatRating(rating);
+      button.title = label;
       button.setAttribute('aria-label', label);
       button.addEventListener('click', (event) => {
         event.stopPropagation();
