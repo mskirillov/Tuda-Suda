@@ -4,6 +4,7 @@ import type { ConversationSummary } from '@tuda-suda/contracts';
 import { useEffect, useId, useRef, useState } from 'react';
 import { listConversations } from '@/lib/api/chat';
 import { formatDateTime } from '@/lib/format';
+import { readGuestChatHistory } from '@/lib/guestChatHistory';
 import styles from './chat.module.css';
 
 type HistoryState =
@@ -13,12 +14,14 @@ type HistoryState =
 
 interface ChatHistoryProps {
   activeId: string | null;
+  guest: boolean;
   disabled: boolean;
   onSelect: (id: string) => void;
 }
 
 export function ChatHistory({
   activeId,
+  guest,
   disabled,
   onSelect,
 }: ChatHistoryProps) {
@@ -36,6 +39,10 @@ export function ChatHistory({
   }
 
   async function load() {
+    if (guest) {
+      setHistory({ status: 'ready', items: readGuestChatHistory() });
+      return;
+    }
     controller.current?.abort();
     const request = new AbortController();
     controller.current = request;

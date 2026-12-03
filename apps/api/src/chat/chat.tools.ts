@@ -18,6 +18,7 @@ export const CHAT_TOOLS = Symbol('CHAT_TOOLS');
 export interface ToolResult {
   output: unknown;
   places?: Place[];
+  directReply?: string;
 }
 
 export interface ChatTools {

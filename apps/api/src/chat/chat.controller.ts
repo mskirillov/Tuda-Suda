@@ -24,6 +24,7 @@ export class ChatController {
 
   @Post()
   @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'private, no-store')
   @UseGuards(OptionalJwtGuard, RateLimitGuard)
   reply(
     @Req() request: AuthedRequest,

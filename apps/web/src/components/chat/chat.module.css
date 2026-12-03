@@ -193,6 +193,16 @@
   font-size: 13px;
 }
 
+.placeDescription[data-live] {
+  display: block;
+}
+
+.yandexLink {
+  display: inline-block;
+  margin: 4px 8px;
+  text-decoration: underline;
+}
+
 .reviews {
   margin-top: 4px;
 }

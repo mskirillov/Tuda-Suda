@@ -132,12 +132,16 @@ export function TripCalendar({ trip, busy, onSave }: TripCalendarProps) {
   }
 
   const groups = [...days, ...(unplanned.length ? [['Без даты', unplanned] as const] : [])];
+  const exportGroups = groups
+    .map(([day, visits]) => [day, visits.filter(({ place }) => place.yandexSearchExpiresAt === undefined)] as const)
+    .filter(([, visits]) => visits.length > 0);
+  const exportableVisits = exportGroups.some(([, visits]) => visits.some(({ plannedAt }) => plannedAt !== null));
 
   async function download(format: 'ics' | 'pdf') {
     setDownloadError(undefined);
     setDownloading(format);
     try {
-      if (format === 'pdf') await downloadTripPdf(trip, groups);
+      if (format === 'pdf') await downloadTripPdf(trip, exportGroups);
       else await downloadTripIcs(trip.id);
     } catch (reason) {
       setDownloadError(reason instanceof Error ? reason.message : 'Не удалось скачать файл поездки');
@@ -154,7 +158,7 @@ export function TripCalendar({ trip, busy, onSave }: TripCalendarProps) {
           <button
             type="button"
             className="btn-ghost"
-            disabled={busy || downloading !== null}
+            disabled={busy || downloading !== null || exportGroups.length === 0}
             onClick={() => void download('pdf')}
           >
             {downloading === 'pdf' ? 'Готовим PDF…' : 'Скачать PDF'}
@@ -162,7 +166,7 @@ export function TripCalendar({ trip, busy, onSave }: TripCalendarProps) {
           <button
             type="button"
             className="btn-ghost"
-            disabled={busy || downloading !== null || planned.length === 0}
+            disabled={busy || downloading !== null || !exportableVisits}
             onClick={() => void download('ics')}
           >
             {downloading === 'ics' ? 'Скачиваем…' : 'Скачать в календарь (.ics)'}
@@ -170,6 +174,9 @@ export function TripCalendar({ trip, busy, onSave }: TripCalendarProps) {
         </div>
       </div>
       {downloadError && <p className="error" role="alert">{downloadError}</p>}
+      {trip.places.some(({ place }) => place.yandexSearchExpiresAt !== undefined) && (
+        <p className="muted">PDF и календарный файл включают места из каталога.</p>
+      )}
       {groups.map(([day, visits]) => (
         <div key={day}>
           <h3 className={styles.calendarDay}>{day}</h3>

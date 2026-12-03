@@ -20,6 +20,7 @@ export const CATEGORY_LABELS: Record<PlaceCategory, string> = {
 };
 
 export const YandexOrganizationIdSchema = z.string().regex(/^\d{1,20}$/);
+export const YandexCacheRefSchema = z.string().regex(/^[a-f0-9]{64}$/);
 
 export const PlaceSchema = z.object({
   id: z.string(),
@@ -37,6 +38,8 @@ export const PlaceSchema = z.object({
   kidsFriendly: z.boolean().nullable(),
   description: z.string().nullable(),
   yandexOrganizationId: YandexOrganizationIdSchema.optional(),
+  yandexSearchExpiresAt: z.number().int().positive().optional(),
+  yandexCacheRef: YandexCacheRefSchema.optional(),
 });
 export type Place = z.infer<typeof PlaceSchema>;
 

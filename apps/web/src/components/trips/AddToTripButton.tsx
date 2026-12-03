@@ -7,11 +7,11 @@ import styles from '@/components/places/places.module.css';
 import { addPlaceToTrip, createTrip, listTrips } from '@/lib/api/trips';
 import { useAuthStore } from '@/stores/authStore';
 
-type Props = { placeId: string };
+type Props = { placeId: string; yandexCacheRef?: string };
 type Destination = { trip: Trip } | { title: string };
 type Feedback = { kind: 'success' | 'error'; message: string };
 
-export function AddToTripButton({ placeId }: Props) {
+export function AddToTripButton({ placeId, yandexCacheRef }: Props) {
   const ready = useAuthStore((state) => state.ready);
   const token = useAuthStore((state) => state.token);
 
@@ -24,10 +24,12 @@ export function AddToTripButton({ placeId }: Props) {
     );
   }
 
-  return <TripPicker key={token} placeId={placeId} />;
+  return (
+    <TripPicker key={token} placeId={placeId} yandexCacheRef={yandexCacheRef} />
+  );
 }
 
-function TripPicker({ placeId }: Props) {
+function TripPicker({ placeId, yandexCacheRef }: Props) {
   const panelId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -88,7 +90,7 @@ function TripPicker({ placeId }: Props) {
         setTitle('');
       }
 
-      await addPlaceToTrip(trip.id, placeId);
+      await addPlaceToTrip(trip.id, placeId, yandexCacheRef);
       setFeedback({
         kind: 'success',
         message: `Место добавлено в «${trip.title}»`,

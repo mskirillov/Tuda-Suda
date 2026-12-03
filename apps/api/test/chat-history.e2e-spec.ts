@@ -13,8 +13,9 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { z } from 'zod';
 import { AppModule } from '../src/app.module';
-import { CHAT_TOOLS } from '../src/chat/chat.tools';
+import { CHAT_TOOLS, type ToolResult } from '../src/chat/chat.tools';
 import { LlmService } from '../src/chat/llm.service';
+import { YANDEX_SEARCH_TOOL } from '../src/chat/yandex-search.tool';
 import { HttpErrorFilter } from '../src/common/http-error.filter';
 import { YandexRatingWorker } from '../src/geo/yandex-rating.worker';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -56,6 +57,10 @@ describe('Chat history (e2e)', () => {
           ],
         },
   );
+  const execute = jest.fn((): ToolResult => ({
+    output: [place],
+    places: [place],
+  }));
 
   async function startApp() {
     const module = await Test.createTestingModule({ imports: [AppModule] })
@@ -64,7 +69,7 @@ describe('Chat history (e2e)', () => {
       .overrideProvider(CHAT_TOOLS)
       .useValue({
         listDefinitions: () => [],
-        execute: () => ({ output: [place], places: [place] }),
+        execute,
       })
       .overrideProvider(YandexRatingWorker)
       .useValue({})
@@ -91,6 +96,7 @@ describe('Chat history (e2e)', () => {
 
   beforeEach(async () => {
     complete.mockClear();
+    execute.mockClear();
     app = await startApp();
   });
 
@@ -203,5 +209,55 @@ describe('Chat history (e2e)', () => {
     await send(owner).expect(429).expect('Retry-After', /^\d+$/);
     expect(complete).toHaveBeenCalledTimes(20);
     await send(other).expect(200);
+  });
+
+  it('returns live Yandex cards without passing their data to the model or storing them in history', async () => {
+    const owner = await createUser();
+    const livePlace = {
+      ...place,
+      name: 'Филиал из живого поиска',
+      yandexSearchExpiresAt: Date.now() + 300_000,
+    };
+    complete.mockReturnValueOnce({
+      role: 'assistant',
+      content: null,
+      tool_calls: [
+        {
+          id: 'yandex',
+          type: 'function',
+          function: {
+            name: YANDEX_SEARCH_TOOL.function.name,
+            arguments: '{"text":"кофейня","area":"Екатеринбург"}',
+          },
+        },
+      ],
+    });
+    execute.mockReturnValueOnce({
+      output: null,
+      places: [livePlace],
+      directReply: 'Вот что нашлось в Яндекс Картах.',
+    });
+
+    const result = await request(app.getHttpServer())
+      .post('/chat')
+      .auth(owner, { type: 'bearer' })
+      .send({ message: 'Найди кофейню в Екатеринбурге' })
+      .expect(200)
+      .expect('Cache-Control', 'private, no-store');
+    const { conversationId, places, reply } = ChatResponseSchema.parse(
+      result.body,
+    );
+    expect(places).toEqual([livePlace]);
+    expect(complete).toHaveBeenCalledTimes(1);
+
+    const history = await request(app.getHttpServer())
+      .get(`/chat/conversations/${conversationId}`)
+      .auth(owner, { type: 'bearer' })
+      .expect(200);
+    expect(ConversationSchema.parse(history.body).messages[1]).toMatchObject({
+      content: reply,
+      places: [],
+    });
+    expect(JSON.stringify(history.body)).not.toContain(livePlace.name);
   });
 });

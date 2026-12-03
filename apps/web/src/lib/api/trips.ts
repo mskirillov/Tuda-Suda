@@ -43,14 +43,14 @@ export async function deleteTrip(id: string) {
   });
 }
 
-export async function addPlaceToTrip(tripId: string, placeId: string) {
+export async function addPlaceToTrip(tripId: string, placeId: string, yandexCacheRef?: string) {
   if (USE_MOCKS) {
     mockTrips.addPlace(tripId, placeId);
     return { ok: true as const };
   }
   return request(`/trips/${encodeURIComponent(tripId)}/places`, OkSchema, {
     method: 'POST',
-    body: JSON.stringify({ placeId }),
+    body: JSON.stringify({ placeId, yandexCacheRef }),
   });
 }
 

@@ -57,7 +57,13 @@ export class TripsController {
     @Param('id') id: string,
   ): Promise<TripIcs> {
     const trip = await this.trips.get(userId, id);
-    return { filename: `tuda-suda-${trip.id}.ics`, content: buildIcs(trip) };
+    const places = trip.places.filter(
+      ({ place }) => place.yandexSearchExpiresAt === undefined,
+    );
+    return {
+      filename: `tuda-suda-${trip.id}.ics`,
+      content: buildIcs({ ...trip, places }),
+    };
   }
 
   @Post(':id/places')
@@ -66,7 +72,7 @@ export class TripsController {
     @Param('id') id: string,
     @Body(new ZodPipe(AddTripPlaceSchema)) body: AddTripPlaceBody,
   ) {
-    return this.trips.addPlace(userId, id, body.placeId);
+    return this.trips.addPlace(userId, id, body);
   }
 
   @Patch(':id/places/:placeId')
