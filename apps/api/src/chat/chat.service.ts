@@ -17,6 +17,7 @@ import {
 } from '@tuda-suda/contracts';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
 import { z } from 'zod';
+import { withCatalogServiceRating } from '../geo/service-demo-rating';
 import {
   YandexSearchService,
   type YandexPlacesRef,
@@ -176,7 +177,9 @@ export class ChatService {
       messages: await Promise.all(
         conversation.messages.map(
           async ({ id, role, content, places, createdAt, yandexPlacesRef }) => {
-            const savedPlaces = StoredPlacesSchema.parse(places);
+            const savedPlaces = StoredPlacesSchema.parse(places).map(
+              withCatalogServiceRating,
+            );
             if (yandexPlacesRef) {
               savedPlaces.push(
                 ...(await this.yandex.restoreLivePlaces(yandexPlacesRef)),

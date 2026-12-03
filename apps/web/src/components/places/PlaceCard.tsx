@@ -1,6 +1,6 @@
 import { CATEGORY_LABELS, type Place } from '@tuda-suda/contracts';
 import type { ReactNode } from 'react';
-import { formatCheck, formatRating } from '@/lib/format';
+import { formatCheck, formatPlaceRating } from '@/lib/format';
 import styles from './places.module.css';
 
 interface PlaceCardProps {
@@ -35,7 +35,7 @@ export function PlaceCard({
           </button>
         </h3>
         <span className={styles.rating}>
-          {formatRating(place.rating, place.ratingSource)}
+          {formatPlaceRating(place)}
         </span>
       </div>
       <div className={styles.meta}>

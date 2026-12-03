@@ -33,6 +33,7 @@ export const PlaceSchema = z.object({
   lon: z.number().min(-180).max(180),
   rating: z.number().min(0).max(5).nullable(),
   ratingSource: z.enum(['yandex', 'service_demo']).optional(),
+  serviceRating: z.number().min(0).max(5).optional(),
   avgCheck: z.number().nonnegative().nullable(),
   accessible: z.boolean().nullable(),
   kidsFriendly: z.boolean().nullable(),
