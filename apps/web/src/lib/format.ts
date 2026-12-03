@@ -19,6 +19,15 @@ export function formatRating(rating: number | null, source?: Place['ratingSource
   return source === 'yandex' ? `★ ${score.replace('.', ',')} · Яндекс Карты` : `★ ${score}`;
 }
 
+export function formatPlaceRating(
+  place: Pick<Place, 'rating' | 'ratingSource' | 'serviceRating'>,
+): string {
+  const { rating, ratingSource, serviceRating } = place;
+  return serviceRating === undefined
+    ? formatRating(rating, ratingSource)
+    : formatRating(serviceRating, 'service_demo');
+}
+
 export function formatCheck(avgCheck: number | null): string {
   if (avgCheck === null) {
     return '';

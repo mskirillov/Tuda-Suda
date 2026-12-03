@@ -3,7 +3,7 @@ import {
   type ChatMessage,
   type Place,
 } from '@tuda-suda/contracts';
-import { formatCheck, formatRating } from '@/lib/format';
+import { formatCheck, formatPlaceRating } from '@/lib/format';
 import { useMapStore } from '@/stores/mapStore';
 import { AddToTripButton } from '../trips/AddToTripButton';
 import { YandexReviews } from './YandexReviews';
@@ -44,7 +44,7 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
                   <span className={styles.placeHeading}>
                     <strong>{place.name}</strong>
                     <span className={styles.rating}>
-                      {formatRating(place.rating, place.ratingSource)}
+                      {formatPlaceRating(place)}
                     </span>
                   </span>
                   <span className={styles.placeMeta}>

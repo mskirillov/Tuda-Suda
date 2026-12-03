@@ -4,6 +4,7 @@ import {
   YandexOrganizationIdSchema,
   type Place,
 } from '@tuda-suda/contracts';
+import { withCatalogServiceRating } from '../geo/service-demo-rating';
 
 const StoredCategorySchema = PlaceCategorySchema.catch('other');
 
@@ -13,7 +14,7 @@ export function toPlaceDto(row: PlaceRow): Place {
       ? YandexOrganizationIdSchema.safeParse(row.externalId.slice(3))
       : undefined;
 
-  return {
+  return withCatalogServiceRating({
     id: row.id,
     name: row.name,
     category: StoredCategorySchema.parse(row.category),
@@ -35,5 +36,5 @@ export function toPlaceDto(row: PlaceRow): Place {
     ...(yandexOrganizationId?.success && {
       yandexOrganizationId: yandexOrganizationId.data,
     }),
-  };
+  });
 }
