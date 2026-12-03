@@ -169,6 +169,42 @@ describe('Yandex live search', () => {
     );
   });
 
+  it('prefers a theatre over a generic landmark in fresh and cached results', async () => {
+    const fetch = jest.spyOn(global, 'fetch').mockResolvedValue(
+      Response.json({
+        features: [
+          {
+            geometry: { coordinates: [60.61, 56.84] },
+            properties: {
+              CompanyMetaData: {
+                id: '300',
+                name: 'Театр оперы и балета',
+                Categories: [
+                  { name: 'Театр' },
+                  { name: 'Достопримечательность' },
+                ],
+              },
+            },
+          },
+        ],
+      }),
+    );
+    const result = await service.searchLive({
+      text: 'театры',
+      area: 'Екатеринбург',
+      limit: 3,
+    });
+    const [cachedEntry] = entries.values();
+    expect(cachedEntry.places[0].category).toBe('theatre');
+    cachedEntry.places[0].category = 'monument';
+
+    await expect(service.restoreLivePlaces(result.reference)).resolves.toEqual(
+      result.places,
+    );
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(cache.putIfAbsent).toHaveBeenCalledTimes(1);
+  });
+
   it('retries a rejected search on the next request', async () => {
     const fetch = jest
       .spyOn(global, 'fetch')

@@ -14,6 +14,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { z } from 'zod';
 import { AppModule } from '../src/app.module';
+import { CHAT_SCOPE_REPLY } from '../src/chat/chat-scope';
 import { CHAT_TOOLS, type ToolResult } from '../src/chat/chat.tools';
 import { LlmService } from '../src/chat/llm.service';
 import { YANDEX_SEARCH_TOOL } from '../src/chat/yandex-search.tool';
@@ -121,36 +122,53 @@ describe('Chat history (e2e)', () => {
     }
   });
 
-  it('answers a suggestion with catalog places without calling the model', async () => {
-    const owner = await createUser();
-    const db = app.get(PrismaService);
-    const suggestion = CHAT_SUGGESTIONS[0];
-    const museum = await db.place.create({
-      data: {
-        name: '00 Museum for chat test',
-        category: suggestion.category,
-        city: 'Екатеринбург',
-        address: 'Test address',
-        lat: 56.84,
-        lon: 60.61,
-        rating: 5,
-      },
-    });
-
-    try {
+  it.each([
+    CHAT_SUGGESTIONS[2],
+    'Расскажи, где в Екатеринбурге можно послушать стихи.',
+  ])(
+    'sends a travel request to the model and its tools: %s',
+    async (message) => {
+      const owner = await createUser();
       const result = await request(app.getHttpServer())
         .post('/chat')
         .auth(owner, { type: 'bearer' })
-        .send({ message: suggestion.message })
+        .send({ message })
         .expect(200);
       const answer = ChatResponseSchema.parse(result.body);
-      expect(answer.reply).toBe(suggestion.reply);
-      expect(answer.places.some(({ id }) => id === museum.id)).toBe(true);
-      expect(complete).not.toHaveBeenCalled();
-      expect(execute).not.toHaveBeenCalled();
-    } finally {
-      await db.place.delete({ where: { id: museum.id } });
-    }
+      expect(answer.reply).toBe('Вот кофейня.');
+      expect(answer.places).toEqual([place]);
+      expect(complete).toHaveBeenCalledTimes(2);
+      expect(
+        complete.mock.calls[0][0].find(({ role }) => role === 'user'),
+      ).toEqual({
+        role: 'user',
+        content: message,
+      });
+      expect(execute).toHaveBeenCalledWith(
+        'search_places',
+        {},
+        undefined,
+        message,
+      );
+    },
+  );
+
+  it.each([
+    'расскажи анекдот',
+    'расскажи стихотворение',
+    'Пожалуйста, можешь написать мне короткое стихотворение?',
+  ])('redirects an off-topic creative request: %s', async (message) => {
+    const owner = await createUser();
+    const result = await request(app.getHttpServer())
+      .post('/chat')
+      .auth(owner, { type: 'bearer' })
+      .send({ message })
+      .expect(200);
+    const answer = ChatResponseSchema.parse(result.body);
+    expect(answer.reply).toBe(CHAT_SCOPE_REPLY);
+    expect(answer.places).toEqual([]);
+    expect(complete).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
   });
 
   it('restores a conversation after restarting the API and restricts access to the owner', async () => {
