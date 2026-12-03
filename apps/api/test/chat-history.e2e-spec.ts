@@ -185,6 +185,73 @@ describe('Chat history (e2e)', () => {
     expect(messages[1].places).toEqual([place]);
   });
 
+  it('keeps only the 30 most recently active conversations for each account', async () => {
+    const owner = await createUser();
+    const other = await createUser();
+    const jwt = app.get(JwtService);
+    const { sub: ownerId } = jwt.verify<{ sub: string }>(owner);
+    const { sub: otherId } = jwt.verify<{ sub: string }>(other);
+    const db = app.get(PrismaService);
+    const ids = Array.from({ length: 31 }, () => randomUUID());
+    const baseTime = Date.now() - 60_000;
+    const otherConversation = await db.conversation.create({
+      data: { userId: otherId, title: 'Other account' },
+    });
+    await db.conversation.createMany({
+      data: ids.map((id, index) => ({
+        id,
+        userId: ownerId,
+        title: `Conversation ${index}`,
+        updatedAt: new Date(baseTime + index * 1000),
+      })),
+    });
+    await db.chatMessage.createMany({
+      data: ids.map((conversationId) => ({
+        conversationId,
+        role: 'user',
+        content: 'Old message',
+      })),
+    });
+
+    const send = (conversationId?: string) =>
+      request(app.getHttpServer())
+        .post('/chat')
+        .auth(owner, { type: 'bearer' })
+        .send({ conversationId, message: 'New message' })
+        .expect(200);
+
+    await send(ids[0]);
+    const created = await Promise.all([send(), send()]);
+    const newIds = created.map(
+      ({ body }) => ChatResponseSchema.parse(body).conversationId,
+    );
+    const kept = await db.conversation.findMany({
+      where: { userId: ownerId },
+      select: { id: true },
+    });
+    expect(kept).toHaveLength(30);
+    expect(new Set(kept.map(({ id }) => id))).toEqual(
+      new Set([ids[0], ...ids.slice(4), ...newIds]),
+    );
+    expect(
+      await db.chatMessage.count({
+        where: { conversationId: { in: ids.slice(1, 4) } },
+      }),
+    ).toBe(0);
+    expect(
+      await db.chatMessage.count({ where: { conversationId: ids[0] } }),
+    ).toBe(3);
+
+    await request(app.getHttpServer())
+      .get(`/chat/conversations/${ids[1]}`)
+      .auth(owner, { type: 'bearer' })
+      .expect(404);
+    await request(app.getHttpServer())
+      .get(`/chat/conversations/${otherConversation.id}`)
+      .auth(other, { type: 'bearer' })
+      .expect(200);
+  });
+
   it('keeps guest conversations accessible by ID and rejects an invalid token', async () => {
     await request(app.getHttpServer())
       .post('/chat')

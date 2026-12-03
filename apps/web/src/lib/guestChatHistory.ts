@@ -1,4 +1,5 @@
 import {
+  CHAT_HISTORY_LIMIT,
   ConversationSummarySchema,
   type ConversationSummary,
 } from '@tuda-suda/contracts';
@@ -10,7 +11,10 @@ const GuestHistorySchema = z.array(ConversationSummarySchema);
 export function readGuestChatHistory(): ConversationSummary[] {
   try {
     const json = localStorage.getItem(STORAGE_KEY);
-    return GuestHistorySchema.parse(json ? JSON.parse(json) : []);
+    return GuestHistorySchema.parse(json ? JSON.parse(json) : []).slice(
+      0,
+      CHAT_HISTORY_LIMIT,
+    );
   } catch {
     return [];
   }
@@ -22,7 +26,7 @@ export function rememberGuestConversation(conversation: ConversationSummary) {
   );
   const items = [conversation, ...previous]
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
-    .slice(0, 30);
+    .slice(0, CHAT_HISTORY_LIMIT);
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
   } catch {
