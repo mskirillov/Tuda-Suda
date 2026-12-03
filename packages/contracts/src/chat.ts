@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { LatLonSchema } from './common';
 import { PlaceSchema } from './places';
 
+export const CHAT_HISTORY_LIMIT = 30;
+
 export const ChatRequestSchema = z.object({
   conversationId: z.string().optional(),
   message: z.string().trim().min(1, 'Пустое сообщение').max(1000),
