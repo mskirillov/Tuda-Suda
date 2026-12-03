@@ -9,6 +9,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link href="/" className={styles.logo}>
           Туда<span>·</span>Сюда
         </Link>
+        <Link href="/about" className={styles.about}>
+          О проекте
+        </Link>
         <UserMenu />
       </header>
       <div className={styles.content}>{children}</div>
