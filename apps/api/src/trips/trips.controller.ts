@@ -11,9 +11,11 @@ import {
 import {
   AddTripPlaceSchema,
   CreateTripSchema,
+  TripDatesSchema,
   UpdateTripPlaceSchema,
   type AddTripPlaceBody,
   type CreateTripBody,
+  type TripDates,
   type TripIcs,
   type UpdateTripPlaceBody,
 } from '@tuda-suda/contracts';
@@ -44,6 +46,15 @@ export class TripsController {
   @Get(':id')
   get(@UserId() userId: string, @Param('id') id: string) {
     return this.trips.get(userId, id);
+  }
+
+  @Patch(':id/dates')
+  updateDates(
+    @UserId() userId: string,
+    @Param('id') id: string,
+    @Body(new ZodPipe(TripDatesSchema)) dates: TripDates,
+  ) {
+    return this.trips.updateDates(userId, id, dates);
   }
 
   @Delete(':id')

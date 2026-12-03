@@ -2,10 +2,12 @@ import {
   CreateTripSchema,
   isVisitBeforeTripStart,
   TripDetailsSchema,
+  TripDatesSchema,
   UpdateTripPlaceSchema,
   VISIT_BEFORE_TRIP_START,
   type CreateTripBody,
   type Trip,
+  type TripDates,
   type TripDetails,
   type UpdateTripPlaceBody,
 } from '@tuda-suda/contracts';
@@ -50,6 +52,13 @@ export const mockTrips = {
   get(id: string): TripDetails {
     const trip = getStoredTrip(id);
     return TripDetailsSchema.parse({ ...toTrip(trip), places: trip.places });
+  },
+
+  updateDates(id: string, dates: TripDates): TripDates {
+    const trip = getStoredTrip(id);
+    const value = TripDatesSchema.parse(dates);
+    Object.assign(trip, value);
+    return value;
   },
 
   remove(id: string): void {
