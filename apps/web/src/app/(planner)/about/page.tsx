@@ -22,7 +22,7 @@ export default function AboutPage() {
       <header className={styles.intro}>
         <h1>О проекте «Туда·Сюда»</h1>
         <p>Планировщик поездок с ИИ-чатом, картой и расписанием визитов.</p>
-        <Link className={styles.action} href="/">Открыть карту и чат</Link>
+        <Link className={styles.action} href="/map">Открыть карту и чат</Link>
       </header>
 
       <section className={styles.section} aria-labelledby="about-features">
