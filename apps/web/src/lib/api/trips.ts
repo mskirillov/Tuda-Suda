@@ -1,10 +1,12 @@
 import {
   IcsSchema,
   OkSchema,
+  TripDatesSchema,
   TripDetailsSchema,
   TripSchema,
   type CreateTripBody,
   type Trip,
+  type TripDates,
   type TripDetails,
   type UpdateTripPlaceBody,
 } from '@tuda-suda/contracts';
@@ -31,6 +33,14 @@ export async function createTrip(body: CreateTripBody): Promise<Trip> {
 export async function getTrip(id: string): Promise<TripDetails> {
   if (USE_MOCKS) return mockTrips.get(id);
   return request(`/trips/${encodeURIComponent(id)}`, TripDetailsSchema);
+}
+
+export async function updateTripDates(id: string, dates: TripDates): Promise<TripDates> {
+  if (USE_MOCKS) return mockTrips.updateDates(id, dates);
+  return request(`/trips/${encodeURIComponent(id)}/dates`, TripDatesSchema, {
+    method: 'PATCH',
+    body: JSON.stringify(dates),
+  });
 }
 
 export async function deleteTrip(id: string) {

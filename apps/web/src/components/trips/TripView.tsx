@@ -1,15 +1,16 @@
 'use client';
 
-import type { TripDetails, UpdateTripPlaceBody } from '@tuda-suda/contracts';
+import type { TripDates, TripDetails, UpdateTripPlaceBody } from '@tuda-suda/contracts';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { YandexMap } from '@/components/map/YandexMap';
 import { PlaceCard } from '@/components/places/PlaceCard';
-import { deleteTrip, getTrip, removePlaceFromTrip, updateTripPlace } from '@/lib/api/trips';
+import { deleteTrip, getTrip, removePlaceFromTrip, updateTripDates, updateTripPlace } from '@/lib/api/trips';
 import { formatDateTime } from '@/lib/format';
 import { createMapStore } from '@/stores/mapStore';
 import { TripCalendar } from './TripCalendar';
+import { TripDatesEditor } from './TripDatesEditor';
 import { TripMetadata } from './TripMetadata';
 import styles from './trips.module.css';
 
@@ -127,6 +128,16 @@ export function TripView({ id }: { id: string }) {
     }
   }
 
+  async function saveTripDates(dates: TripDates) {
+    setPending('dates');
+    try {
+      const saved = await updateTripDates(id, dates);
+      setTrip((current) => current && { ...current, ...saved });
+    } finally {
+      setPending(null);
+    }
+  }
+
   return (
     <>
       <Link className={styles.back} href="/trips">
@@ -141,6 +152,7 @@ export function TripView({ id }: { id: string }) {
         <>
           <h1>{trip.title}</h1>
           <TripMetadata trip={trip} />
+          <TripDatesEditor dates={trip} busy={pending !== null} onSave={saveTripDates} />
           <div className={styles.tripLayout}>
             <section aria-labelledby="trip-places-title">
               <h2 id="trip-places-title">Места в поездке</h2>

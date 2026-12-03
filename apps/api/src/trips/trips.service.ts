@@ -10,6 +10,7 @@ import {
   type AddTripPlaceBody,
   type CreateTripBody,
   type Trip,
+  type TripDates,
   type TripDetails,
   type UpdateTripPlaceBody,
 } from '@tuda-suda/contracts';
@@ -17,13 +18,19 @@ import { YandexSearchCache } from '../geo/yandex-search-cache.service';
 import { toPlaceDto } from '../places/place.mapper';
 import { PrismaService } from '../prisma/prisma.service';
 
+function toTripDates(row: Pick<TripRow, 'startDate' | 'endDate'>): TripDates {
+  return {
+    startDate: row.startDate?.toISOString().slice(0, 10) ?? null,
+    endDate: row.endDate?.toISOString().slice(0, 10) ?? null,
+  };
+}
+
 function toTrip(row: TripRow & { _count: { places: number } }): Trip {
   return {
     id: row.id,
     title: row.title,
     city: row.city,
-    startDate: row.startDate?.toISOString().slice(0, 10) ?? null,
-    endDate: row.endDate?.toISOString().slice(0, 10) ?? null,
+    ...toTripDates(row),
     createdAt: row.createdAt.toISOString(),
     placesCount: row._count.places,
   };
@@ -92,6 +99,26 @@ export class TripsService {
         ...temporary,
       ],
     };
+  }
+
+  async updateDates(
+    userId: string,
+    id: string,
+    dates: TripDates,
+  ): Promise<TripDates> {
+    try {
+      const row = await this.prisma.trip.update({
+        where: { id, userId },
+        data: {
+          startDate: dates.startDate ? new Date(dates.startDate) : null,
+          endDate: dates.endDate ? new Date(dates.endDate) : null,
+        },
+        select: { startDate: true, endDate: true },
+      });
+      return toTripDates(row);
+    } catch (error) {
+      this.rethrowMissingTrip(error);
+    }
   }
 
   async remove(userId: string, id: string) {

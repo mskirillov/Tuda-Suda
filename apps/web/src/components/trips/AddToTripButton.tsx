@@ -1,14 +1,19 @@
 'use client';
 
-import { CreateTripSchema, type Trip } from '@tuda-suda/contracts';
+import {
+  CreateTripSchema,
+  type CreateTripBody,
+  type Trip,
+} from '@tuda-suda/contracts';
 import Link from 'next/link';
 import { useId, useRef, useState, type SubmitEvent } from 'react';
 import styles from '@/components/places/places.module.css';
 import { addPlaceToTrip, createTrip, listTrips } from '@/lib/api/trips';
 import { useAuthStore } from '@/stores/authStore';
+import { TripDateFields } from './TripDateFields';
 
 type Props = { placeId: string; yandexCacheRef?: string };
-type Destination = { trip: Trip } | { title: string };
+type Destination = { trip: Trip } | { create: CreateTripBody };
 type Feedback = { kind: 'success' | 'error'; message: string };
 
 export function AddToTripButton({ placeId, yandexCacheRef }: Props) {
@@ -82,7 +87,7 @@ function TripPicker({ placeId, yandexCacheRef }: Props) {
       if ('trip' in destination) {
         trip = destination.trip;
       } else {
-        const newTrip = await createTrip({ title: destination.title });
+        const newTrip = await createTrip(destination.create);
         created = newTrip;
         if (useAuthStore.getState().token !== token) return;
         trip = newTrip;
@@ -113,7 +118,12 @@ function TripPicker({ placeId, yandexCacheRef }: Props) {
 
   function handleCreate(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsed = CreateTripSchema.safeParse({ title });
+    const values = new FormData(event.currentTarget);
+    const parsed = CreateTripSchema.safeParse({
+      title,
+      startDate: values.get('startDate') || undefined,
+      endDate: values.get('endDate') || undefined,
+    });
     if (!parsed.success) {
       setFeedback({
         kind: 'error',
@@ -122,7 +132,7 @@ function TripPicker({ placeId, yandexCacheRef }: Props) {
       });
       return;
     }
-    void save({ title: parsed.data.title });
+    void save({ create: parsed.data });
   }
 
   return (
@@ -184,6 +194,7 @@ function TripPicker({ placeId, yandexCacheRef }: Props) {
               value={title}
               onChange={(event) => setTitle(event.target.value)}
             />
+            <TripDateFields disabled={pending !== null} />
             <button className="btn" type="submit" disabled={pending !== null}>
               Создать и добавить
             </button>
