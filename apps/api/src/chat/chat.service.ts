@@ -5,8 +5,9 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import {
+  CHAT_HISTORY_LIMIT,
   PlaceSchema,
   type ChatRequest,
   type ChatResponse,
@@ -32,7 +33,10 @@ const MAX_STEPS = 4;
 const MAX_CALLS_PER_STEP = 4;
 const MAX_PLACES = 10;
 const MAX_HISTORY_MESSAGES = 10;
-const MAX_LISTED_CONVERSATIONS = 30;
+const CHAT_HISTORY_ORDER = [
+  { updatedAt: 'desc' },
+  { id: 'desc' },
+] satisfies Prisma.ConversationOrderByWithRelationInput[];
 const StoredPlacesSchema = z.array(PlaceSchema).catch([]);
 
 type ChatAnswer = Omit<ChatResponse, 'conversationId'> & {
@@ -87,14 +91,11 @@ export class ChatService {
     const conversationId = request.conversationId;
     if (!conversationId) {
       const answer = await this.answer(request, [userMessage]);
-      const conversation = await this.prisma.conversation.create({
-        data: {
-          userId,
-          title: Array.from(request.message).slice(0, 60).join(''),
-          messages: { create: this.exchange(userMessage, answer) },
-        },
-        select: { id: true },
-      });
+      const conversation = await this.saveNewConversation(
+        userMessage,
+        answer,
+        userId,
+      );
       return {
         conversationId: conversation.id,
         reply: answer.reply,
@@ -104,7 +105,7 @@ export class ChatService {
 
     const conversation = await this.prisma.conversation.findFirst({
       where: visibleConversation(conversationId, userId),
-      select: { id: true },
+      select: { userId: true },
     });
     if (!conversation) throw new NotFoundException('Диалог не найден');
     if (this.pending.has(conversationId)) {
@@ -123,14 +124,25 @@ export class ChatService {
         ...history.reverse(),
         userMessage,
       ]);
-      await this.prisma.conversation.update({
-        where: { id: conversationId },
-        data: {
-          updatedAt: new Date(),
-          messages: { create: this.exchange(userMessage, answer) },
-        },
-      });
+      await this.writeConversation(conversation.userId, (db) =>
+        db.conversation.update({
+          where: { id: conversationId },
+          data: {
+            updatedAt: new Date(),
+            messages: { create: this.exchange(userMessage, answer) },
+          },
+          select: { id: true },
+        }),
+      );
       return { conversationId, reply: answer.reply, places: answer.places };
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2025'
+      ) {
+        throw new NotFoundException('Диалог не найден');
+      }
+      throw error;
     } finally {
       this.pending.delete(conversationId);
     }
@@ -140,8 +152,8 @@ export class ChatService {
     const rows = await this.prisma.conversation.findMany({
       where: { userId },
       select: { id: true, title: true, updatedAt: true },
-      orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
-      take: MAX_LISTED_CONVERSATIONS,
+      orderBy: CHAT_HISTORY_ORDER,
+      take: CHAT_HISTORY_LIMIT,
     });
     return rows.map(({ updatedAt, ...row }) => ({
       ...row,
@@ -181,6 +193,52 @@ export class ChatService {
         ),
       ),
     };
+  }
+
+  private saveNewConversation(
+    userMessage: HistoryMessage,
+    answer: ChatAnswer,
+    userId?: string,
+  ) {
+    return this.writeConversation(userId, async (db) => {
+      const conversation = await db.conversation.create({
+        data: {
+          userId,
+          title: Array.from(userMessage.content).slice(0, 60).join(''),
+          messages: { create: this.exchange(userMessage, answer) },
+        },
+        select: { id: true },
+      });
+      if (userId) {
+        const outdated = await db.conversation.findMany({
+          where: { userId },
+          orderBy: CHAT_HISTORY_ORDER,
+          skip: CHAT_HISTORY_LIMIT,
+          select: { id: true },
+        });
+        if (outdated.length > 0) {
+          await db.conversation.deleteMany({
+            where: { userId, id: { in: outdated.map(({ id }) => id) } },
+          });
+        }
+      }
+      return conversation;
+    });
+  }
+
+  private writeConversation<T>(
+    userId: string | null | undefined,
+    write: (db: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<T> {
+    if (!userId) return write(this.prisma);
+
+    return this.prisma.$transaction(async (db) => {
+      // Serialize history updates and pruning for the same account.
+      await db.$queryRaw`
+        SELECT "id" FROM "User" WHERE "id" = ${userId} FOR NO KEY UPDATE
+      `;
+      return write(db);
+    });
   }
 
   private exchange(
