@@ -20,8 +20,8 @@ export function withDemoRating(place: Place): Place {
 export function withCatalogServiceRating(place: Place): Place {
   if (
     place.serviceRating !== undefined ||
-    place.ratingSource !== 'yandex' ||
-    !place.yandexOrganizationId
+    !place.yandexOrganizationId ||
+    (place.rating !== null && place.ratingSource !== 'yandex')
   ) {
     return place;
   }

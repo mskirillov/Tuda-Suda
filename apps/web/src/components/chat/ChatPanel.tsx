@@ -1,5 +1,6 @@
 'use client';
 
+import { CHAT_SUGGESTIONS } from '@tuda-suda/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { USE_MOCKS } from '@/lib/config';
 import { rememberGuestConversation } from '@/lib/guestChatHistory';
@@ -8,13 +9,6 @@ import { useChatStore } from '@/stores/chatStore';
 import { ChatHistory } from './ChatHistory';
 import { MessageBubble } from './MessageBubble';
 import styles from './chat.module.css';
-
-const SUGGESTIONS = [
-  'Топ баров в Екатеринбурге',
-  'Хочу грузинскую кухню до 2000 ₽',
-  'Что посмотреть рядом со мной?',
-  'Куда сходить с ребёнком?',
-];
 
 export function ChatPanel() {
   const userId = useAuthStore((state) => state.user?.id);
@@ -106,15 +100,15 @@ function ChatPanelContent() {
           <div className={styles.empty}>
             <p>Спросите, куда сходить, или выберите подсказку.</p>
             <div className={styles.suggestions}>
-              {SUGGESTIONS.map((suggestion) => (
+              {CHAT_SUGGESTIONS.map(({ message }) => (
                 <button
                   className={styles.suggestion}
-                  key={suggestion}
+                  key={message}
                   type="button"
                   disabled={!ready || busy}
-                  onClick={() => submit(suggestion)}
+                  onClick={() => submit(message)}
                 >
-                  {suggestion}
+                  {message}
                 </button>
               ))}
             </div>

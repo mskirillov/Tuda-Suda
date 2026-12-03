@@ -12,6 +12,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <UserMenu />
       </header>
       <div className={styles.content}>{children}</div>
+      <footer className={styles.attribution}>
+        Данные каталога{' '}
+        <a
+          href="https://www.openstreetmap.org/copyright"
+          target="_blank"
+          rel="noreferrer"
+        >
+          © OpenStreetMap
+        </a>
+      </footer>
     </div>
   );
 }
