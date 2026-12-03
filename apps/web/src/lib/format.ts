@@ -1,15 +1,21 @@
+import type { Place } from '@tuda-suda/contracts';
+
 const rubles = new Intl.NumberFormat('ru-RU', {
   style: 'currency',
   currency: 'RUB',
   maximumFractionDigits: 0,
 });
 
-export function formatRating(rating: number | null, source?: 'yandex'): string {
+export function formatRating(rating: number | null, source?: Place['ratingSource']): string {
   if (rating === null) {
     return 'нет рейтинга';
   }
 
   const score = rating.toFixed(1);
+  if (source === 'service_demo') {
+    return `Оценка сервиса · ★ ${score.replace('.', ',')}`;
+  }
+
   return source === 'yandex' ? `★ ${score.replace('.', ',')} · Яндекс Карты` : `★ ${score}`;
 }
 

@@ -44,9 +44,7 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
                   <span className={styles.placeHeading}>
                     <strong>{place.name}</strong>
                     <span className={styles.rating}>
-                      {live
-                        ? 'Яндекс Карты'
-                        : formatRating(place.rating, place.ratingSource)}
+                      {formatRating(place.rating, place.ratingSource)}
                     </span>
                   </span>
                   <span className={styles.placeMeta}>
