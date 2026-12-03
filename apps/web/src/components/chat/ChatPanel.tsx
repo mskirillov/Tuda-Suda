@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { USE_MOCKS } from '@/lib/config';
+import { rememberGuestConversation } from '@/lib/guestChatHistory';
 import { useAuthStore } from '@/stores/authStore';
 import { useChatStore } from '@/stores/chatStore';
 import { ChatHistory } from './ChatHistory';
@@ -21,7 +23,8 @@ export function ChatPanel() {
 
 function ChatPanelContent() {
   const ready = useAuthStore((state) => state.ready);
-  const canReadHistory = useAuthStore((state) => state.ready && !!state.token);
+  const guest = useAuthStore((state) => !state.token);
+  const canReadHistory = ready && (!USE_MOCKS || !guest);
   const conversationId = useChatStore((state) => state.conversationId);
   const messages = useChatStore((state) => state.messages);
   const status = useChatStore((state) => state.status);
@@ -34,6 +37,19 @@ function ChatPanelContent() {
   const feedRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const busy = status === 'loading' || status === 'opening';
+
+  useEffect(() => {
+    if (!ready || !guest || USE_MOCKS || !conversationId) return;
+    const first = messages.find(({ role }) => role === 'user');
+    const last = messages.at(-1);
+    if (first && last?.role === 'assistant') {
+      rememberGuestConversation({
+        id: conversationId,
+        title: Array.from(first.content).slice(0, 60).join(''),
+        updatedAt: last.createdAt,
+      });
+    }
+  }, [ready, guest, conversationId, messages]);
 
   useEffect(() => {
     const feed = feedRef.current;
@@ -60,6 +76,7 @@ function ChatPanelContent() {
           {canReadHistory && (
             <ChatHistory
               activeId={conversationId}
+              guest={guest}
               disabled={busy}
               onSelect={(id) => {
                 void openConversation(id);

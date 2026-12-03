@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PlaceSchema } from './places';
+import { PlaceSchema, YandexCacheRefSchema } from './places';
 
 export const TripSchema = z.object({
   id: z.string(),
@@ -38,7 +38,10 @@ export const CreateTripSchema = z.object({
 });
 export type CreateTripBody = z.infer<typeof CreateTripSchema>;
 
-export const AddTripPlaceSchema = z.object({ placeId: z.string().min(1) });
+export const AddTripPlaceSchema = z.object({
+  placeId: z.string().min(1),
+  yandexCacheRef: YandexCacheRefSchema.optional(),
+});
 export type AddTripPlaceBody = z.infer<typeof AddTripPlaceSchema>;
 
 export const UpdateTripPlaceSchema = z.object({

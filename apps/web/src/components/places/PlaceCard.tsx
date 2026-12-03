@@ -34,7 +34,11 @@ export function PlaceCard({
             {place.name}
           </button>
         </h3>
-        <span className={styles.rating}>{formatRating(place.rating, place.ratingSource)}</span>
+        <span className={styles.rating}>
+          {place.yandexSearchExpiresAt === undefined
+            ? formatRating(place.rating, place.ratingSource)
+            : 'Яндекс Карты'}
+        </span>
       </div>
       <div className={styles.meta}>
         {CATEGORY_LABELS[place.category]}

@@ -23,7 +23,8 @@ const EMPTY_RESULT = {
   city: 'Мест пока нет. Попробуйте выбрать другой город.',
   filters: 'Ничего не нашли. Попробуйте ослабить фильтры.',
   semantic: 'Ничего похожего не нашли. Попробуйте другое описание.',
-  workplace: 'В каталоге нет мест с подтверждёнными условиями для работы по этому запросу.',
+  workplace:
+    'В каталоге нет мест с подтверждёнными условиями для работы по этому запросу.',
 };
 
 export function PlaceList() {
@@ -35,7 +36,8 @@ export function PlaceList() {
   const [city, setCity] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [resultMode, setResultMode] = useState<keyof typeof EMPTY_RESULT>('city');
+  const [resultMode, setResultMode] =
+    useState<keyof typeof EMPTY_RESULT>('city');
   const requestVersion = useRef(0);
   const items = useRef(new Map<string, HTMLLIElement>());
 
@@ -146,10 +148,7 @@ export function PlaceList() {
 
   return (
     <div className={styles.list}>
-      <form
-        className={styles.cityForm}
-        onSubmit={handleCitySubmit}
-      >
+      <form className={styles.cityForm} onSubmit={handleCitySubmit}>
         <input
           aria-label="Город"
           className="input"
@@ -219,8 +218,9 @@ export function PlaceList() {
                 selected={place.id === selectedId}
                 onSelect={handleSelect}
                 actions={
-                  place.id === selectedId ? (
-                    <AddToTripButton placeId={place.id} />
+                  place.id === selectedId &&
+                  (place.yandexSearchExpiresAt === undefined || place.yandexCacheRef) ? (
+                    <AddToTripButton placeId={place.id} yandexCacheRef={place.yandexCacheRef} />
                   ) : undefined
                 }
               />

@@ -1,10 +1,35 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
-import type { ImportPlacesBody, PlaceCategory } from '@tuda-suda/contracts';
+import {
+  YandexOrganizationIdSchema,
+  type ImportPlacesBody,
+  type LatLon,
+  type Place,
+  type PlaceCategory,
+} from '@tuda-suda/contracts';
 import { z } from 'zod';
+import { createHash } from 'node:crypto';
 import { env } from '../config/env';
 import { PrismaService } from '../prisma/prisma.service';
 import { GeocoderService } from './geocoder.service';
 import { fetchYandex } from './yandex-response';
+import { YandexSearchCache } from './yandex-search-cache.service';
+
+const CompanyMetaDataSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  address: z.string().optional(),
+  Categories: z.array(z.object({ name: z.string() })).optional(),
+  Hours: z.object({ text: z.string() }).optional().catch(undefined),
+  Features: z
+    .array(
+      z.object({
+        name: z.string().optional(),
+        value: z.unknown(),
+      }),
+    )
+    .optional()
+    .catch(undefined),
+});
 
 const SearchResponse = z.object({
   features: z.array(
@@ -16,12 +41,7 @@ const SearchResponse = z.object({
         ]),
       }),
       properties: z.object({
-        CompanyMetaData: z.object({
-          id: z.string().min(1),
-          name: z.string().min(1),
-          address: z.string().optional(),
-          Categories: z.array(z.object({ name: z.string() })).optional(),
-        }),
+        CompanyMetaData: CompanyMetaDataSchema,
       }),
     }),
   ),
@@ -56,13 +76,133 @@ function guessCategory(names: string[]): PlaceCategory {
 }
 
 const IMPORT_LIMIT = 20;
+const LIVE_CARD_MS = 5 * 60_000;
+
+function describeOrganization(
+  meta: z.infer<typeof CompanyMetaDataSchema>,
+): string {
+  const categories =
+    meta.Categories?.map(({ name }) => name.trim()).filter(Boolean) ?? [];
+  const hours = meta.Hours?.text.trim();
+  const features =
+    meta.Features?.flatMap(({ name, value }) =>
+      value === true && name?.trim() ? [name.trim()] : [],
+    ).slice(0, 3) ?? [];
+  const details = [
+    categories.length ? categories.join(' · ') : '',
+    hours ? `Часы работы: ${hours}` : '',
+    features.length ? `Особенности: ${features.join(', ')}` : '',
+  ].filter(Boolean);
+
+  return details.length
+    ? details.join('. ') + '.'
+    : 'В Яндекс Картах есть только базовые сведения об этом месте.';
+}
+
+interface LiveSearch {
+  text: string;
+  area?: string;
+  location?: LatLon;
+  limit: number;
+  nearby?: boolean;
+}
 
 @Injectable()
 export class YandexSearchService {
+  private readonly pending = new Map<string, Promise<Place[]>>();
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly geocoder: GeocoderService,
+    private readonly cache: YandexSearchCache,
   ) {}
+
+  searchLive(input: LiveSearch): Promise<Place[]> {
+    const span = !input.area || input.nearby ? '0.06,0.06' : '0.3,0.3';
+    const hash = createHash('sha256')
+      .update(
+        JSON.stringify([
+          input.text.toLowerCase(),
+          input.area?.toLowerCase(),
+          input.location?.lat,
+          input.location?.lon,
+          input.limit,
+          span,
+          env.YANDEX_CACHE_TTL_SECONDS,
+        ]),
+      )
+      .digest('hex');
+    const key = hash;
+    const pending = this.pending.get(key);
+    if (pending) return pending;
+
+    const result = this.loadLivePlaces(key, input, span).finally(() => {
+      this.pending.delete(key);
+    });
+    this.pending.set(key, result);
+    return result;
+  }
+
+  private async loadLivePlaces(
+    key: string,
+    input: LiveSearch,
+    span: string,
+  ): Promise<Place[]> {
+    if (!env.YANDEX_SEARCH_KEY) {
+      throw new ServiceUnavailableException('Не задан YANDEX_SEARCH_KEY');
+    }
+    let entry = await this.cache.get(key);
+    let availableInCache = entry !== undefined;
+    if (!entry) {
+      const places = await this.fetchLivePlaces(input, span);
+      const fetchedAt = Date.now();
+      const expiresAt = fetchedAt + env.YANDEX_CACHE_TTL_SECONDS * 1000;
+      entry = { places, fetchedAt, expiresAt };
+      availableInCache = await this.cache.put(key, entry);
+    }
+
+    const yandexSearchExpiresAt = Math.min(
+      entry.expiresAt,
+      Date.now() + LIVE_CARD_MS,
+    );
+    return entry.places.map((place) => ({
+      ...place,
+      yandexSearchExpiresAt,
+      ...(availableInCache &&
+        place.yandexOrganizationId && { yandexCacheRef: key }),
+    }));
+  }
+
+  private async fetchLivePlaces(
+    { text, area, location, limit }: LiveSearch,
+    span: string,
+  ): Promise<Place[]> {
+    const center = area ? await this.geocoder.geocode(area) : location;
+    const data = await this.fetchOrganizations(text, center, span, limit);
+    return data.features.slice(0, limit).map(({ geometry, properties }) => {
+      const meta = properties.CompanyMetaData;
+      const [lon, lat] = geometry.coordinates;
+      const id = YandexOrganizationIdSchema.safeParse(meta.id);
+      return {
+        id: `yandex-live-${meta.id}`,
+        name: meta.name,
+        category: guessCategory(
+          (meta.Categories ?? []).map(({ name }) => name),
+        ),
+        address: meta.address ?? '',
+        city: '',
+        lat,
+        lon,
+        rating: null,
+        avgCheck: null,
+        cuisine: [],
+        accessible: null,
+        kidsFriendly: null,
+        description: describeOrganization(meta),
+        yandexOrganizationId: id.success ? id.data : undefined,
+      };
+    });
+  }
 
   async importPlaces({
     text,
@@ -73,23 +213,11 @@ export class YandexSearchService {
     }
 
     const center = await this.geocoder.geocode(city);
-    const url = new URL('https://search-maps.yandex.ru/v1/');
-    url.search = new URLSearchParams({
-      apikey: env.YANDEX_SEARCH_KEY,
+    const data = await this.fetchOrganizations(
       text,
-      type: 'biz',
-      lang: 'ru_RU',
-      ll: `${center.lon},${center.lat}`,
-      spn: '0.3,0.3',
-      rspn: '1',
-      results: String(IMPORT_LIMIT),
-    }).toString();
-
-    const data = await fetchYandex(
-      url,
-      SearchResponse,
-      8000,
-      'Поиск организаций',
+      center,
+      '0.3,0.3',
+      IMPORT_LIMIT,
     );
     const query = text.toLowerCase();
     const cuisine = CUISINE_WORDS.filter(([word]) => query.includes(word)).map(
@@ -130,5 +258,30 @@ export class YandexSearchService {
 
     await this.prisma.$transaction(writes);
     return { saved: writes.length };
+  }
+
+  private fetchOrganizations(
+    text: string,
+    center: LatLon | undefined,
+    span: string,
+    limit: number,
+  ) {
+    if (!env.YANDEX_SEARCH_KEY) {
+      throw new ServiceUnavailableException('Не задан YANDEX_SEARCH_KEY');
+    }
+    const url = new URL('https://search-maps.yandex.ru/v1/');
+    url.search = new URLSearchParams({
+      apikey: env.YANDEX_SEARCH_KEY,
+      text,
+      type: 'biz',
+      lang: 'ru_RU',
+      ...(center && {
+        ll: `${center.lon},${center.lat}`,
+        spn: span,
+        rspn: '1',
+      }),
+      results: String(limit),
+    }).toString();
+    return fetchYandex(url, SearchResponse, 8000, 'Поиск организаций');
   }
 }

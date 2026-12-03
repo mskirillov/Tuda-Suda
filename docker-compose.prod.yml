@@ -6,6 +6,13 @@ x-postgres-env: &postgres-env
   POSTGRES_DB: ${POSTGRES_DB:-tuda_suda}
 
 services:
+  yandex-cache:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ['redis-server', '--save', '60', '1', '--maxmemory', '64mb', '--maxmemory-policy', 'noeviction']
+    volumes:
+      - yandex_cache_data:/data
+
   db:
     image: pgvector/pgvector:pg16
     restart: unless-stopped
@@ -38,11 +45,15 @@ services:
       SEED_DEMO_PLACES: ${SEED_DEMO_PLACES:-false}
       YANDEX_GEOCODER_KEY: ${YANDEX_GEOCODER_KEY:-}
       YANDEX_SEARCH_KEY: ${YANDEX_SEARCH_KEY:-}
+      YANDEX_CACHE_REDIS_URL: redis://yandex-cache:6379
+      YANDEX_CACHE_TTL_SECONDS: ${YANDEX_CACHE_TTL_SECONDS:-604800}
       APIFY_TOKEN: ${APIFY_TOKEN:-}
       MCP_URL: http://mcp:4100/mcp
     depends_on:
       db:
         condition: service_healthy
+      yandex-cache:
+        condition: service_started
     healthcheck:
       test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:4000/health').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
       interval: 5s
@@ -95,5 +106,6 @@ services:
 
 volumes:
   postgres_data:
+  yandex_cache_data:
   caddy_data:
   caddy_config:

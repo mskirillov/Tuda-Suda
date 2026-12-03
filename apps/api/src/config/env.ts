@@ -28,6 +28,25 @@ const EnvSchema = z.object({
     .transform((value) => value === 'true'),
   YANDEX_GEOCODER_KEY: z.string().default(''),
   YANDEX_SEARCH_KEY: z.string().default(''),
+  YANDEX_CACHE_REDIS_URL: z
+    .string()
+    .trim()
+    .pipe(
+      z.union([
+        z.literal(''),
+        z
+          .string()
+          .url()
+          .regex(/^rediss?:\/\//),
+      ]),
+    )
+    .default('redis://127.0.0.1:6380'),
+  YANDEX_CACHE_TTL_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(30 * 24 * 60 * 60)
+    .default(7 * 24 * 60 * 60),
   APIFY_TOKEN: z.string().trim().default(''),
   MCP_URL: z.string().url().default('http://localhost:4100/mcp'),
 });

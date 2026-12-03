@@ -19,6 +19,10 @@ import { z } from 'zod';
 import { PrismaService } from '../prisma/prisma.service';
 import { CHAT_TOOLS, type ChatTools } from './chat.tools';
 import { LlmService } from './llm.service';
+import {
+  YANDEX_SEARCH_TOOL,
+  YANDEX_SEARCH_UNAVAILABLE,
+} from './yandex-search.tool';
 
 const MAX_STEPS = 4;
 const MAX_CALLS_PER_STEP = 4;
@@ -28,9 +32,9 @@ const MAX_LISTED_CONVERSATIONS = 30;
 const StoredPlacesSchema = z.array(PlaceSchema).catch([]);
 const SYSTEM_PROMPT = [
   'Ты помощник «Туда-Сюда». Отвечай кратко по-русски.',
-  'Если все условия можно передать отдельными полями, вызови search_places. Город передавай в city, сохраняй действующие ограничения из диалога.',
-  'Для пожеланий о назначении, атмосфере или удобствах вызови semantic_search_places. Передай описание в q и отдельно укажи известные фильтры, включая город, бюджет и требования для детей. Категорию передавай только если пользователь явно её указал.',
-  'Если нужны детали найденного места, вызови get_place с его идентификатором.',
+  'Для поиска организаций, включая кафе, рестораны, бары, магазины и музеи, вызови search_yandex_organizations. Он нужен и для повторного поиска с уточнениями. Сохраняй город, тип места и условия из диалога. Если город неизвестен и геопозиции нет, спроси, где искать.',
+  'Если пользователь просит найти организации с определённым рейтингом, ценой, режимом работы или удобствами, передай пожелания в поисковом тексте и укажи extraRequirements. Вызов search_yandex_organizations сразу показывает карточки из Яндекс Карт.',
+  'Когда пользователь явно просит искать в нашем каталоге, используй search_places для фильтров либо semantic_search_places для поиска по описанию. Для деталей места из нашего каталога вызови get_place.',
   'К каждому рекомендованному месту добавь краткую информацию по данным карточки. Если описания нет, укажи категорию и адрес, когда он известен.',
   'Если указываешь рейтинг, бери его из поля rating. При ratingSource=yandex называй источником Яндекс Карты. При пустом rating оценка неизвестна.',
   'Используй только места из результатов инструмента. Для удобств опирайся на описание и поля accessible и kidsFriendly, для кухни — на cuisine. Если сведения отсутствуют, скажи об этом. Средний чек указывай как ориентир.',
@@ -159,7 +163,16 @@ export class ChatService {
     userMessage: HistoryMessage,
     { reply, places }: Omit<ChatResponse, 'conversationId'>,
   ): Prisma.ChatMessageCreateWithoutConversationInput[] {
-    return [userMessage, { role: 'assistant', content: reply, places }];
+    return [
+      userMessage,
+      {
+        role: 'assistant',
+        content: reply,
+        places: places.filter(
+          (place) => place.yandexSearchExpiresAt === undefined,
+        ),
+      },
+    ];
   }
 
   private async answer(
@@ -192,6 +205,24 @@ export class ChatService {
       }
 
       if (finalStep || calls.length > MAX_CALLS_PER_STEP) break;
+      const yandexCall = calls.find(
+        (call) =>
+          call.type === 'function' &&
+          call.function.name === YANDEX_SEARCH_TOOL.function.name,
+      );
+      if (yandexCall?.type === 'function') {
+        // Live results go directly to the response. The model never receives their contents.
+        const result = await this.runTool(
+          yandexCall.function.name,
+          parseToolArguments(yandexCall.function.arguments),
+          request.location,
+          request.message,
+        );
+        return {
+          reply: result.directReply ?? YANDEX_SEARCH_UNAVAILABLE,
+          places: result.places ?? [],
+        };
+      }
       messages.push({
         role: 'assistant',
         content: message.content,
