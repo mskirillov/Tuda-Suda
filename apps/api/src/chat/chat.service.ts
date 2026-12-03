@@ -5,8 +5,9 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import {
+  CHAT_HISTORY_LIMIT,
   PlaceSchema,
   type ChatRequest,
   type ChatResponse,
@@ -16,21 +17,38 @@ import {
 } from '@tuda-suda/contracts';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
 import { z } from 'zod';
+import { withCatalogServiceRating } from '../geo/service-demo-rating';
+import {
+  YandexSearchService,
+  type YandexPlacesRef,
+} from '../geo/yandex-search.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CHAT_TOOLS, type ChatTools } from './chat.tools';
 import { LlmService } from './llm.service';
+import {
+  YANDEX_SEARCH_TOOL,
+  YANDEX_SEARCH_UNAVAILABLE,
+} from './yandex-search.tool';
 
 const MAX_STEPS = 4;
 const MAX_CALLS_PER_STEP = 4;
 const MAX_PLACES = 10;
 const MAX_HISTORY_MESSAGES = 10;
-const MAX_LISTED_CONVERSATIONS = 30;
+const CHAT_HISTORY_ORDER = [
+  { updatedAt: 'desc' },
+  { id: 'desc' },
+] satisfies Prisma.ConversationOrderByWithRelationInput[];
 const StoredPlacesSchema = z.array(PlaceSchema).catch([]);
+
+type ChatAnswer = Omit<ChatResponse, 'conversationId'> & {
+  yandexPlacesRef?: YandexPlacesRef;
+};
+
 const SYSTEM_PROMPT = [
   'Ты помощник «Туда-Сюда». Отвечай кратко по-русски.',
-  'Если все условия можно передать отдельными полями, вызови search_places. Город передавай в city, сохраняй действующие ограничения из диалога.',
-  'Для пожеланий о назначении, атмосфере или удобствах вызови semantic_search_places. Передай описание в q и отдельно укажи известные фильтры, включая город, бюджет и требования для детей. Категорию передавай только если пользователь явно её указал.',
-  'Если нужны детали найденного места, вызови get_place с его идентификатором.',
+  'Для поиска организаций, включая кафе, рестораны, бары, магазины и музеи, вызови search_yandex_organizations. Он нужен и для повторного поиска с уточнениями. Сохраняй город, тип места и условия из диалога. Если город неизвестен и геопозиции нет, спроси, где искать.',
+  'Если пользователь просит найти организации с определённым рейтингом, ценой, режимом работы или удобствами, передай пожелания в поисковом тексте и укажи extraRequirements. Вызов search_yandex_organizations сразу показывает карточки из Яндекс Карт.',
+  'Когда пользователь явно просит искать в нашем каталоге, используй search_places для фильтров либо semantic_search_places для поиска по описанию. Для деталей места из нашего каталога вызови get_place.',
   'К каждому рекомендованному месту добавь краткую информацию по данным карточки. Если описания нет, укажи категорию и адрес, когда он известен.',
   'Если указываешь рейтинг, бери его из поля rating. При ratingSource=yandex называй источником Яндекс Карты. При пустом rating оценка неизвестна.',
   'Используй только места из результатов инструмента. Для удобств опирайся на описание и поля accessible и kidsFriendly, для кухни — на cuisine. Если сведения отсутствуют, скажи об этом. Средний чек указывай как ориентир.',
@@ -66,6 +84,7 @@ export class ChatService {
     private readonly llm: LlmService,
     @Inject(CHAT_TOOLS) private readonly tools: ChatTools,
     private readonly prisma: PrismaService,
+    private readonly yandex: YandexSearchService,
   ) {}
 
   async reply(request: ChatRequest, userId?: string): Promise<ChatResponse> {
@@ -73,20 +92,21 @@ export class ChatService {
     const conversationId = request.conversationId;
     if (!conversationId) {
       const answer = await this.answer(request, [userMessage]);
-      const conversation = await this.prisma.conversation.create({
-        data: {
-          userId,
-          title: Array.from(request.message).slice(0, 60).join(''),
-          messages: { create: this.exchange(userMessage, answer) },
-        },
-        select: { id: true },
-      });
-      return { conversationId: conversation.id, ...answer };
+      const conversation = await this.saveNewConversation(
+        userMessage,
+        answer,
+        userId,
+      );
+      return {
+        conversationId: conversation.id,
+        reply: answer.reply,
+        places: answer.places,
+      };
     }
 
     const conversation = await this.prisma.conversation.findFirst({
       where: visibleConversation(conversationId, userId),
-      select: { id: true },
+      select: { userId: true },
     });
     if (!conversation) throw new NotFoundException('Диалог не найден');
     if (this.pending.has(conversationId)) {
@@ -105,14 +125,25 @@ export class ChatService {
         ...history.reverse(),
         userMessage,
       ]);
-      await this.prisma.conversation.update({
-        where: { id: conversationId },
-        data: {
-          updatedAt: new Date(),
-          messages: { create: this.exchange(userMessage, answer) },
-        },
-      });
-      return { conversationId, ...answer };
+      await this.writeConversation(conversation.userId, (db) =>
+        db.conversation.update({
+          where: { id: conversationId },
+          data: {
+            updatedAt: new Date(),
+            messages: { create: this.exchange(userMessage, answer) },
+          },
+          select: { id: true },
+        }),
+      );
+      return { conversationId, reply: answer.reply, places: answer.places };
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2025'
+      ) {
+        throw new NotFoundException('Диалог не найден');
+      }
+      throw error;
     } finally {
       this.pending.delete(conversationId);
     }
@@ -122,8 +153,8 @@ export class ChatService {
     const rows = await this.prisma.conversation.findMany({
       where: { userId },
       select: { id: true, title: true, updatedAt: true },
-      orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
-      take: MAX_LISTED_CONVERSATIONS,
+      orderBy: CHAT_HISTORY_ORDER,
+      take: CHAT_HISTORY_LIMIT,
     });
     return rows.map(({ updatedAt, ...row }) => ({
       ...row,
@@ -143,29 +174,97 @@ export class ChatService {
     if (!conversation) throw new NotFoundException('Диалог не найден');
     return {
       ...conversation,
-      messages: conversation.messages.map(
-        ({ id, role, content, places, createdAt }) => ({
-          id: String(id),
-          role,
-          content,
-          places: StoredPlacesSchema.parse(places),
-          createdAt: createdAt.toISOString(),
-        }),
+      messages: await Promise.all(
+        conversation.messages.map(
+          async ({ id, role, content, places, createdAt, yandexPlacesRef }) => {
+            const savedPlaces = StoredPlacesSchema.parse(places).map(
+              withCatalogServiceRating,
+            );
+            if (yandexPlacesRef) {
+              savedPlaces.push(
+                ...(await this.yandex.restoreLivePlaces(yandexPlacesRef)),
+              );
+            }
+            return {
+              id: String(id),
+              role,
+              content,
+              places: savedPlaces,
+              createdAt: createdAt.toISOString(),
+            };
+          },
+        ),
       ),
     };
   }
 
+  private saveNewConversation(
+    userMessage: HistoryMessage,
+    answer: ChatAnswer,
+    userId?: string,
+  ) {
+    return this.writeConversation(userId, async (db) => {
+      const conversation = await db.conversation.create({
+        data: {
+          userId,
+          title: Array.from(userMessage.content).slice(0, 60).join(''),
+          messages: { create: this.exchange(userMessage, answer) },
+        },
+        select: { id: true },
+      });
+      if (userId) {
+        const outdated = await db.conversation.findMany({
+          where: { userId },
+          orderBy: CHAT_HISTORY_ORDER,
+          skip: CHAT_HISTORY_LIMIT,
+          select: { id: true },
+        });
+        if (outdated.length > 0) {
+          await db.conversation.deleteMany({
+            where: { userId, id: { in: outdated.map(({ id }) => id) } },
+          });
+        }
+      }
+      return conversation;
+    });
+  }
+
+  private writeConversation<T>(
+    userId: string | null | undefined,
+    write: (db: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<T> {
+    if (!userId) return write(this.prisma);
+
+    return this.prisma.$transaction(async (db) => {
+      // Serialize history updates and pruning for the same account.
+      await db.$queryRaw`
+        SELECT "id" FROM "User" WHERE "id" = ${userId} FOR NO KEY UPDATE
+      `;
+      return write(db);
+    });
+  }
+
   private exchange(
     userMessage: HistoryMessage,
-    { reply, places }: Omit<ChatResponse, 'conversationId'>,
+    { reply, places, yandexPlacesRef }: ChatAnswer,
   ): Prisma.ChatMessageCreateWithoutConversationInput[] {
-    return [userMessage, { role: 'assistant', content: reply, places }];
+    return [
+      userMessage,
+      {
+        role: 'assistant',
+        content: reply,
+        places: places.filter(
+          (place) => place.yandexSearchExpiresAt === undefined,
+        ),
+        yandexPlacesRef,
+      },
+    ];
   }
 
   private async answer(
     request: ChatRequest,
     history: HistoryMessage[],
-  ): Promise<Omit<ChatResponse, 'conversationId'>> {
+  ): Promise<ChatAnswer> {
     const messages: ChatCompletionMessageParam[] = [
       {
         role: 'system',
@@ -192,6 +291,25 @@ export class ChatService {
       }
 
       if (finalStep || calls.length > MAX_CALLS_PER_STEP) break;
+      const yandexCall = calls.find(
+        (call) =>
+          call.type === 'function' &&
+          call.function.name === YANDEX_SEARCH_TOOL.function.name,
+      );
+      if (yandexCall?.type === 'function') {
+        // Live results go directly to the response. The model never receives their contents.
+        const result = await this.runTool(
+          yandexCall.function.name,
+          parseToolArguments(yandexCall.function.arguments),
+          request.location,
+          request.message,
+        );
+        return {
+          reply: result.directReply ?? YANDEX_SEARCH_UNAVAILABLE,
+          places: result.places ?? [],
+          yandexPlacesRef: result.yandexPlacesRef,
+        };
+      }
       messages.push({
         role: 'assistant',
         content: message.content,

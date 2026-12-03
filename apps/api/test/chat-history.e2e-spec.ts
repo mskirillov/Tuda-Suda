@@ -13,10 +13,12 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import { z } from 'zod';
 import { AppModule } from '../src/app.module';
-import { CHAT_TOOLS } from '../src/chat/chat.tools';
+import { CHAT_TOOLS, type ToolResult } from '../src/chat/chat.tools';
 import { LlmService } from '../src/chat/llm.service';
+import { YANDEX_SEARCH_TOOL } from '../src/chat/yandex-search.tool';
 import { HttpErrorFilter } from '../src/common/http-error.filter';
 import { YandexRatingWorker } from '../src/geo/yandex-rating.worker';
+import { YandexSearchService } from '../src/geo/yandex-search.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { RagIndexWorker } from '../src/rag/rag-index.worker';
 
@@ -56,6 +58,12 @@ describe('Chat history (e2e)', () => {
           ],
         },
   );
+  const execute = jest.fn((): ToolResult => ({
+    output: [place],
+    places: [place],
+  }));
+
+  const restoreLivePlaces = jest.fn<Promise<Place[]>, [unknown]>();
 
   async function startApp() {
     const module = await Test.createTestingModule({ imports: [AppModule] })
@@ -64,8 +72,10 @@ describe('Chat history (e2e)', () => {
       .overrideProvider(CHAT_TOOLS)
       .useValue({
         listDefinitions: () => [],
-        execute: () => ({ output: [place], places: [place] }),
+        execute,
       })
+      .overrideProvider(YandexSearchService)
+      .useValue({ restoreLivePlaces })
       .overrideProvider(YandexRatingWorker)
       .useValue({})
       .overrideProvider(RagIndexWorker)
@@ -91,6 +101,8 @@ describe('Chat history (e2e)', () => {
 
   beforeEach(async () => {
     complete.mockClear();
+    execute.mockClear();
+    restoreLivePlaces.mockReset().mockResolvedValue([]);
     app = await startApp();
   });
 
@@ -173,6 +185,73 @@ describe('Chat history (e2e)', () => {
     expect(messages[1].places).toEqual([place]);
   });
 
+  it('keeps only the 30 most recently active conversations for each account', async () => {
+    const owner = await createUser();
+    const other = await createUser();
+    const jwt = app.get(JwtService);
+    const { sub: ownerId } = jwt.verify<{ sub: string }>(owner);
+    const { sub: otherId } = jwt.verify<{ sub: string }>(other);
+    const db = app.get(PrismaService);
+    const ids = Array.from({ length: 31 }, () => randomUUID());
+    const baseTime = Date.now() - 60_000;
+    const otherConversation = await db.conversation.create({
+      data: { userId: otherId, title: 'Other account' },
+    });
+    await db.conversation.createMany({
+      data: ids.map((id, index) => ({
+        id,
+        userId: ownerId,
+        title: `Conversation ${index}`,
+        updatedAt: new Date(baseTime + index * 1000),
+      })),
+    });
+    await db.chatMessage.createMany({
+      data: ids.map((conversationId) => ({
+        conversationId,
+        role: 'user',
+        content: 'Old message',
+      })),
+    });
+
+    const send = (conversationId?: string) =>
+      request(app.getHttpServer())
+        .post('/chat')
+        .auth(owner, { type: 'bearer' })
+        .send({ conversationId, message: 'New message' })
+        .expect(200);
+
+    await send(ids[0]);
+    const created = await Promise.all([send(), send()]);
+    const newIds = created.map(
+      ({ body }) => ChatResponseSchema.parse(body).conversationId,
+    );
+    const kept = await db.conversation.findMany({
+      where: { userId: ownerId },
+      select: { id: true },
+    });
+    expect(kept).toHaveLength(30);
+    expect(new Set(kept.map(({ id }) => id))).toEqual(
+      new Set([ids[0], ...ids.slice(4), ...newIds]),
+    );
+    expect(
+      await db.chatMessage.count({
+        where: { conversationId: { in: ids.slice(1, 4) } },
+      }),
+    ).toBe(0);
+    expect(
+      await db.chatMessage.count({ where: { conversationId: ids[0] } }),
+    ).toBe(3);
+
+    await request(app.getHttpServer())
+      .get(`/chat/conversations/${ids[1]}`)
+      .auth(owner, { type: 'bearer' })
+      .expect(404);
+    await request(app.getHttpServer())
+      .get(`/chat/conversations/${otherConversation.id}`)
+      .auth(other, { type: 'bearer' })
+      .expect(200);
+  });
+
   it('keeps guest conversations accessible by ID and rejects an invalid token', async () => {
     await request(app.getHttpServer())
       .post('/chat')
@@ -203,5 +282,76 @@ describe('Chat history (e2e)', () => {
     await send(owner).expect(429).expect('Retry-After', /^\d+$/);
     expect(complete).toHaveBeenCalledTimes(20);
     await send(other).expect(200);
+  });
+
+  it('restores cached Yandex cards in history and keeps only the reference in PostgreSQL', async () => {
+    const owner = await createUser();
+    const yandexPlacesRef = { key: 'a'.repeat(64), fetchedAt: Date.now() };
+    const livePlace = {
+      ...place,
+      name: 'Филиал из живого поиска',
+      yandexSearchExpiresAt: yandexPlacesRef.fetchedAt + 604_800_000,
+      yandexCacheRef: yandexPlacesRef.key,
+    };
+    complete.mockReturnValueOnce({
+      role: 'assistant',
+      content: null,
+      tool_calls: [
+        {
+          id: 'yandex',
+          type: 'function',
+          function: {
+            name: YANDEX_SEARCH_TOOL.function.name,
+            arguments: '{"text":"кофейня","area":"Екатеринбург"}',
+          },
+        },
+      ],
+    });
+    execute.mockReturnValueOnce({
+      output: null,
+      places: [livePlace],
+      yandexPlacesRef,
+      directReply: 'Вот что нашлось в Яндекс Картах.',
+    });
+
+    const result = await request(app.getHttpServer())
+      .post('/chat')
+      .auth(owner, { type: 'bearer' })
+      .send({ message: 'Найди кофейню в Екатеринбурге' })
+      .expect(200)
+      .expect('Cache-Control', 'private, no-store');
+    const { conversationId, places, reply } = ChatResponseSchema.parse(
+      result.body,
+    );
+    expect(places).toEqual([livePlace]);
+    expect(result.body).not.toHaveProperty('yandexPlacesRef');
+    const stored = await app.get(PrismaService).chatMessage.findFirst({
+      where: { conversationId, role: 'assistant' },
+      select: { places: true, yandexPlacesRef: true },
+    });
+    expect(stored).toEqual({ places: [], yandexPlacesRef });
+
+    await app.close();
+    app = await startApp();
+    const readHistory = () =>
+      request(app.getHttpServer())
+        .get(`/chat/conversations/${conversationId}`)
+        .auth(owner, { type: 'bearer' })
+        .expect(200);
+
+    restoreLivePlaces.mockResolvedValueOnce([livePlace]);
+    const history = await readHistory();
+    expect(ConversationSchema.parse(history.body).messages[1]).toMatchObject({
+      content: reply,
+      places: [livePlace],
+    });
+    expect(restoreLivePlaces).toHaveBeenCalledWith(yandexPlacesRef);
+
+    const expired = await readHistory();
+    expect(ConversationSchema.parse(expired.body).messages[1]).toMatchObject({
+      content: reply,
+      places: [],
+    });
+    expect(complete).toHaveBeenCalledTimes(1);
   });
 });

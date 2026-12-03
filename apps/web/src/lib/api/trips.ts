@@ -1,10 +1,12 @@
 import {
   IcsSchema,
   OkSchema,
+  TripDatesSchema,
   TripDetailsSchema,
   TripSchema,
   type CreateTripBody,
   type Trip,
+  type TripDates,
   type TripDetails,
   type UpdateTripPlaceBody,
 } from '@tuda-suda/contracts';
@@ -33,6 +35,14 @@ export async function getTrip(id: string): Promise<TripDetails> {
   return request(`/trips/${encodeURIComponent(id)}`, TripDetailsSchema);
 }
 
+export async function updateTripDates(id: string, dates: TripDates): Promise<TripDates> {
+  if (USE_MOCKS) return mockTrips.updateDates(id, dates);
+  return request(`/trips/${encodeURIComponent(id)}/dates`, TripDatesSchema, {
+    method: 'PATCH',
+    body: JSON.stringify(dates),
+  });
+}
+
 export async function deleteTrip(id: string) {
   if (USE_MOCKS) {
     mockTrips.remove(id);
@@ -43,14 +53,14 @@ export async function deleteTrip(id: string) {
   });
 }
 
-export async function addPlaceToTrip(tripId: string, placeId: string) {
+export async function addPlaceToTrip(tripId: string, placeId: string, yandexCacheRef?: string) {
   if (USE_MOCKS) {
     mockTrips.addPlace(tripId, placeId);
     return { ok: true as const };
   }
   return request(`/trips/${encodeURIComponent(tripId)}/places`, OkSchema, {
     method: 'POST',
-    body: JSON.stringify({ placeId }),
+    body: JSON.stringify({ placeId, yandexCacheRef }),
   });
 }
 

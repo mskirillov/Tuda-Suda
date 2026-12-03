@@ -3,8 +3,9 @@ import {
   type ChatMessage,
   type Place,
 } from '@tuda-suda/contracts';
-import { formatCheck, formatRating } from '@/lib/format';
+import { formatCheck, formatPlaceRating } from '@/lib/format';
 import { useMapStore } from '@/stores/mapStore';
+import { AddToTripButton } from '../trips/AddToTripButton';
 import { YandexReviews } from './YandexReviews';
 import styles from './chat.module.css';
 
@@ -31,6 +32,7 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
             const check = formatCheck(place.avgCheck);
             const address = place.address.trim() || place.city;
             const description = place.description?.trim();
+            const live = place.yandexSearchExpiresAt !== undefined;
 
             return (
               <li key={place.id}>
@@ -42,7 +44,7 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
                   <span className={styles.placeHeading}>
                     <strong>{place.name}</strong>
                     <span className={styles.rating}>
-                      {formatRating(place.rating, place.ratingSource)}
+                      {formatPlaceRating(place)}
                     </span>
                   </span>
                   <span className={styles.placeMeta}>
@@ -53,16 +55,35 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
                     <span className={styles.placeMeta}>{address}</span>
                   )}
                   {description && (
-                    <span className={styles.placeDescription}>
+                    <span
+                      className={styles.placeDescription}
+                      data-live={live || undefined}
+                    >
                       {description}
                     </span>
                   )}
                 </button>
+                {live && place.yandexOrganizationId && (
+                  <a
+                    className={styles.yandexLink}
+                    href={`https://yandex.ru/maps/org/${place.yandexOrganizationId}/`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Открыть в Яндекс Картах
+                  </a>
+                )}
                 {place.yandexOrganizationId && (
                   <YandexReviews
                     organizationId={place.yandexOrganizationId}
                     placeName={place.name}
                     address={place.address}
+                  />
+                )}
+                {live && place.yandexCacheRef && (
+                  <AddToTripButton
+                    placeId={place.id}
+                    yandexCacheRef={place.yandexCacheRef}
                   />
                 )}
               </li>

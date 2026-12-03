@@ -1,14 +1,16 @@
 'use client';
 
-import type { TripDetails, UpdateTripPlaceBody } from '@tuda-suda/contracts';
+import type { TripDates, TripDetails, UpdateTripPlaceBody } from '@tuda-suda/contracts';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { YandexMap } from '@/components/map/YandexMap';
 import { PlaceCard } from '@/components/places/PlaceCard';
-import { deleteTrip, getTrip, removePlaceFromTrip, updateTripPlace } from '@/lib/api/trips';
+import { deleteTrip, getTrip, removePlaceFromTrip, updateTripDates, updateTripPlace } from '@/lib/api/trips';
+import { formatDateTime } from '@/lib/format';
 import { createMapStore } from '@/stores/mapStore';
 import { TripCalendar } from './TripCalendar';
+import { TripDatesEditor } from './TripDatesEditor';
 import { TripMetadata } from './TripMetadata';
 import styles from './trips.module.css';
 
@@ -41,6 +43,29 @@ export function TripView({ id }: { id: string }) {
       active = false;
     };
   }, [id, mapStore]);
+
+  const visits = trip?.places;
+  useEffect(() => {
+    const expiresAt = Math.min(...(visits ?? []).flatMap(({ place }) =>
+      place.yandexSearchExpiresAt === undefined ? [] : [place.yandexSearchExpiresAt],
+    ));
+    if (!Number.isFinite(expiresAt)) return;
+    const timer = setTimeout(() => {
+      const now = Date.now();
+      const active = (expiration?: number) => expiration === undefined || expiration > now;
+      setTrip((current) => {
+        if (!current) return current;
+        const places = current.places.filter(({ place }) => active(place.yandexSearchExpiresAt));
+        return { ...current, places, placesCount: places.length };
+      });
+      mapStore.setState((current) => {
+        const places = current.places.filter(({ yandexSearchExpiresAt }) => active(yandexSearchExpiresAt));
+        const selectedId = places.some(({ id }) => id === current.selectedId) ? current.selectedId : null;
+        return { places, selectedId };
+      });
+    }, Math.max(0, expiresAt - Date.now()));
+    return () => clearTimeout(timer);
+  }, [mapStore, visits]);
 
   function selectPlace(placeId: string) {
     const map = mapStore.getState();
@@ -103,6 +128,16 @@ export function TripView({ id }: { id: string }) {
     }
   }
 
+  async function saveTripDates(dates: TripDates) {
+    setPending('dates');
+    try {
+      const saved = await updateTripDates(id, dates);
+      setTrip((current) => current && { ...current, ...saved });
+    } finally {
+      setPending(null);
+    }
+  }
+
   return (
     <>
       <Link className={styles.back} href="/trips">
@@ -117,6 +152,7 @@ export function TripView({ id }: { id: string }) {
         <>
           <h1>{trip.title}</h1>
           <TripMetadata trip={trip} />
+          <TripDatesEditor dates={trip} busy={pending !== null} onSave={saveTripDates} />
           <div className={styles.tripLayout}>
             <section aria-labelledby="trip-places-title">
               <h2 id="trip-places-title">Места в поездке</h2>
@@ -131,7 +167,13 @@ export function TripView({ id }: { id: string }) {
                         selected={selectedId === place.id}
                         onSelect={selectPlace}
                         actions={
-                          <button
+                          <>
+                            {place.yandexSearchExpiresAt !== undefined && (
+                              <p className="muted">
+                                В поездке до {formatDateTime(new Date(place.yandexSearchExpiresAt).toISOString())}
+                              </p>
+                            )}
+                            <button
                             type="button"
                             className="btn-ghost"
                             aria-label={`Убрать «${place.name}» из поездки`}
@@ -139,7 +181,8 @@ export function TripView({ id }: { id: string }) {
                             onClick={() => void removePlace(place.id)}
                           >
                             {pending === place.id ? 'Убираем…' : 'Убрать'}
-                          </button>
+                            </button>
+                          </>
                         }
                       />
                     </li>

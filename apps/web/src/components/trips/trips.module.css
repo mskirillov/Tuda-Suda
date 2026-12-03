@@ -71,6 +71,37 @@
   overflow-wrap: anywhere;
 }
 
+.datesEditor {
+  margin-top: 12px;
+}
+
+.datesForm {
+  display: grid;
+  max-inline-size: 24rem;
+  gap: 8px;
+}
+
+.datesForm p {
+  margin: 0;
+}
+
+.dateFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: 8px;
+}
+
+.dateFields label {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.dateFields input {
+  width: 100%;
+  min-width: 0;
+}
+
 .tripLayout {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);

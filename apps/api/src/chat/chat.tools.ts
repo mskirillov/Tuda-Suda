@@ -10,6 +10,7 @@ import {
 import type { ChatCompletionTool } from 'openai/resources/chat/completions';
 import { z } from 'zod';
 import { GeocoderService } from '../geo/geocoder.service';
+import type { YandexPlacesRef } from '../geo/yandex-search.service';
 import { PlacesService } from '../places/places.service';
 import { RagService } from '../rag/rag.service';
 
@@ -18,6 +19,8 @@ export const CHAT_TOOLS = Symbol('CHAT_TOOLS');
 export interface ToolResult {
   output: unknown;
   places?: Place[];
+  directReply?: string;
+  yandexPlacesRef?: YandexPlacesRef;
 }
 
 export interface ChatTools {

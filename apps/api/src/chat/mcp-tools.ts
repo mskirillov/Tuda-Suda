@@ -1,6 +1,7 @@
 import {
   Injectable,
   Logger,
+  NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -14,12 +15,18 @@ import {
 import type { ChatCompletionTool } from 'openai/resources/chat/completions';
 import { z } from 'zod';
 import { env } from '../config/env';
+import { YandexSearchService } from '../geo/yandex-search.service';
 import {
   GEOCODE_TOOL,
   LocalChatTools,
   type ChatTools,
   type ToolResult,
 } from './chat.tools';
+import {
+  YANDEX_SEARCH_TOOL,
+  YANDEX_SEARCH_UNAVAILABLE,
+  YandexSearchArgs,
+} from './yandex-search.tool';
 
 const MCP_TOOLS = new Set([
   'search_places',
@@ -34,19 +41,25 @@ const DISCOVERY_TIMEOUT = 5_000;
 export class McpTools implements ChatTools {
   private readonly logger = new Logger(McpTools.name);
 
-  constructor(private readonly localTools: LocalChatTools) {}
+  constructor(
+    private readonly localTools: LocalChatTools,
+    private readonly yandex: YandexSearchService,
+  ) {}
 
   async listDefinitions(): Promise<ChatCompletionTool[]> {
     const { tools } = await this.withClient((client) =>
       client.listTools(undefined, { timeout: DISCOVERY_TIMEOUT }),
-    );
+    ).catch(() => {
+      this.logger.warn('Инструменты каталога MCP временно недоступны');
+      return { tools: [] };
+    });
     const definitions = tools
       .filter(({ name }) => MCP_TOOLS.has(name))
       .map<ChatCompletionTool>(({ name, description, inputSchema }) => ({
         type: 'function',
         function: { name, description, parameters: inputSchema },
       }));
-    return [...definitions, GEOCODE_TOOL];
+    return [YANDEX_SEARCH_TOOL, ...definitions, GEOCODE_TOOL];
   }
 
   async execute(
@@ -55,6 +68,10 @@ export class McpTools implements ChatTools {
     location?: LatLon,
     userMessage?: string,
   ): Promise<ToolResult> {
+    if (name === YANDEX_SEARCH_TOOL.function.name) {
+      return this.searchYandex(args, location);
+    }
+
     if (name === GEOCODE_TOOL.function.name) {
       return this.localTools.execute(name, args, location);
     }
@@ -113,6 +130,58 @@ export class McpTools implements ChatTools {
 
     this.logger.debug(`${name}: найдено ${places.data.places.length} мест`);
     return { output: places.data.places, places: places.data.places };
+  }
+
+  private async searchYandex(
+    args: unknown,
+    location?: LatLon,
+  ): Promise<ToolResult> {
+    const parsed = YandexSearchArgs.safeParse(args);
+    if (!parsed.success) {
+      return {
+        output: null,
+        directReply: 'Уточните, какую организацию нужно найти.',
+      };
+    }
+    const { area, text, limit, nearby, extraRequirements } = parsed.data;
+    if (!area && !location) {
+      return {
+        output: null,
+        directReply:
+          'Укажите город или разрешите определить ваше местоположение.',
+      };
+    }
+
+    try {
+      const { places, reference } = await this.yandex.searchLive({
+        text,
+        area,
+        location: area ? undefined : location,
+        limit,
+        nearby,
+      });
+      const directReply =
+        places.length === 0
+          ? 'Яндекс Карты не нашли организации по этому запросу. Попробуйте уточнить название или район.'
+          : extraRequirements
+            ? 'Вот результаты поиска Яндекс Карт. Дополнительные условия стоит уточнить у организации.'
+            : 'Вот что нашлось в Яндекс Картах.';
+      return { output: null, directReply, places, yandexPlacesRef: reference };
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        return {
+          output: null,
+          directReply:
+            'Не удалось найти район поиска. Уточните город или адрес.',
+        };
+      }
+      this.logger.warn(
+        error instanceof Error
+          ? error.message
+          : 'Поиск Яндекса завершился ошибкой',
+      );
+      return { output: null, directReply: YANDEX_SEARCH_UNAVAILABLE };
+    }
   }
 
   private async withClient<T>(

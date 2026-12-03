@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PlaceSchema } from './places';
+import { PlaceSchema, YandexCacheRefSchema } from './places';
 
 export const TripSchema = z.object({
   id: z.string(),
@@ -27,18 +27,33 @@ export type TripDetails = z.infer<typeof TripDetailsSchema>;
 
 const DateOnly = z.string().date('Дата в формате ГГГГ-ММ-ДД')
   .refine((date) => !date.startsWith('0000-'), 'Укажите год от 0001');
+const tripDateOrderError = {
+  path: ['endDate'],
+  message: 'Дата окончания должна быть не раньше даты начала',
+};
+
+function datesInOrder({ startDate, endDate }: { startDate?: string | null; endDate?: string | null }) {
+  return !startDate || !endDate || startDate <= endDate;
+}
+
+export const TripDatesSchema = z.object({
+  startDate: DateOnly.nullable(),
+  endDate: DateOnly.nullable(),
+}).refine(datesInOrder, tripDateOrderError);
+export type TripDates = z.infer<typeof TripDatesSchema>;
+
 export const CreateTripSchema = z.object({
   title: z.string().trim().min(1, 'Введите название').max(80),
   city: z.string().trim().max(80).optional(),
   startDate: DateOnly.optional(),
   endDate: DateOnly.optional(),
-}).refine(({ startDate, endDate }) => !startDate || !endDate || startDate <= endDate, {
-  path: ['endDate'],
-  message: 'Дата окончания должна быть не раньше даты начала',
-});
+}).refine(datesInOrder, tripDateOrderError);
 export type CreateTripBody = z.infer<typeof CreateTripSchema>;
 
-export const AddTripPlaceSchema = z.object({ placeId: z.string().min(1) });
+export const AddTripPlaceSchema = z.object({
+  placeId: z.string().min(1),
+  yandexCacheRef: YandexCacheRefSchema.optional(),
+});
 export type AddTripPlaceBody = z.infer<typeof AddTripPlaceSchema>;
 
 export const UpdateTripPlaceSchema = z.object({

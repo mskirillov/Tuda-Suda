@@ -11,9 +11,11 @@ import {
 import {
   AddTripPlaceSchema,
   CreateTripSchema,
+  TripDatesSchema,
   UpdateTripPlaceSchema,
   type AddTripPlaceBody,
   type CreateTripBody,
+  type TripDates,
   type TripIcs,
   type UpdateTripPlaceBody,
 } from '@tuda-suda/contracts';
@@ -46,6 +48,15 @@ export class TripsController {
     return this.trips.get(userId, id);
   }
 
+  @Patch(':id/dates')
+  updateDates(
+    @UserId() userId: string,
+    @Param('id') id: string,
+    @Body(new ZodPipe(TripDatesSchema)) dates: TripDates,
+  ) {
+    return this.trips.updateDates(userId, id, dates);
+  }
+
   @Delete(':id')
   remove(@UserId() userId: string, @Param('id') id: string) {
     return this.trips.remove(userId, id);
@@ -57,7 +68,13 @@ export class TripsController {
     @Param('id') id: string,
   ): Promise<TripIcs> {
     const trip = await this.trips.get(userId, id);
-    return { filename: `tuda-suda-${trip.id}.ics`, content: buildIcs(trip) };
+    const places = trip.places.filter(
+      ({ place }) => place.yandexSearchExpiresAt === undefined,
+    );
+    return {
+      filename: `tuda-suda-${trip.id}.ics`,
+      content: buildIcs({ ...trip, places }),
+    };
   }
 
   @Post(':id/places')
@@ -66,7 +83,7 @@ export class TripsController {
     @Param('id') id: string,
     @Body(new ZodPipe(AddTripPlaceSchema)) body: AddTripPlaceBody,
   ) {
-    return this.trips.addPlace(userId, id, body.placeId);
+    return this.trips.addPlace(userId, id, body);
   }
 
   @Patch(':id/places/:placeId')

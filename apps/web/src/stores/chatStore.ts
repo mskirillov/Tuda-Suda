@@ -48,6 +48,31 @@ function makeMessage(
 
 export const useChatStore = create<ChatState>()((set, get) => {
   let activeRequest: AbortController | null = null;
+  let expirationTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function expireLivePlaces() {
+    clearTimeout(expirationTimer);
+    const now = Date.now();
+    const map = useMapStore.getState();
+    let nextExpiration = Infinity;
+    let changed = false;
+    const messages = get().messages.map((message) => {
+      const places = message.places.filter(({ yandexSearchExpiresAt }) => {
+        if (yandexSearchExpiresAt === undefined) return true;
+        if (yandexSearchExpiresAt <= now) return false;
+        nextExpiration = Math.min(nextExpiration, yandexSearchExpiresAt);
+        return true;
+      });
+      if (places.length === message.places.length) return message;
+      changed = true;
+      if (map.places === message.places) map.setPlaces(places);
+      return { ...message, places };
+    });
+    if (changed) set({ messages });
+    if (Number.isFinite(nextExpiration)) {
+      expirationTimer = setTimeout(expireLivePlaces, nextExpiration - now);
+    }
+  }
 
   async function run(action: ChatAction): Promise<void> {
     activeRequest?.abort();
@@ -80,6 +105,7 @@ export const useChatStore = create<ChatState>()((set, get) => {
           map.setPlaces(lastPlaces ?? []);
         }
         set({ conversationId: id, messages, status: 'idle' });
+        expireLivePlaces();
         return;
       }
 
@@ -97,6 +123,7 @@ export const useChatStore = create<ChatState>()((set, get) => {
       if (response.places.length > 0) {
         useMapStore.getState().setPlaces(response.places);
       }
+      expireLivePlaces();
     } catch (error) {
       if (activeRequest !== controller) return;
 
@@ -143,6 +170,7 @@ export const useChatStore = create<ChatState>()((set, get) => {
     reset: () => {
       activeRequest?.abort();
       activeRequest = null;
+      clearTimeout(expirationTimer);
       const map = useMapStore.getState();
       if (get().messages.some(({ places }) => places === map.places)) {
         map.setPlaces([]);
