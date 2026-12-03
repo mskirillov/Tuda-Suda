@@ -8,7 +8,6 @@ import {
 import { Prisma } from '@prisma/client';
 import {
   CHAT_HISTORY_LIMIT,
-  CHAT_SUGGESTIONS,
   PlaceSchema,
   type ChatRequest,
   type ChatResponse,
@@ -23,8 +22,8 @@ import {
   YandexSearchService,
   type YandexPlacesRef,
 } from '../geo/yandex-search.service';
-import { PlacesService } from '../places/places.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { CHAT_SCOPE_REPLY, isCreativeRequest } from './chat-scope';
 import { CHAT_TOOLS, type ChatTools } from './chat.tools';
 import { LlmService } from './llm.service';
 import {
@@ -36,8 +35,6 @@ const MAX_STEPS = 4;
 const MAX_CALLS_PER_STEP = 4;
 const MAX_PLACES = 10;
 const MAX_HISTORY_MESSAGES = 10;
-const SUGGESTION_CITY = 'Екатеринбург';
-const SUGGESTION_LIMIT = 5;
 const CHAT_HISTORY_ORDER = [
   { updatedAt: 'desc' },
   { id: 'desc' },
@@ -50,6 +47,8 @@ type ChatAnswer = Omit<ChatResponse, 'conversationId'> & {
 
 const SYSTEM_PROMPT = [
   'Ты помощник «Туда-Сюда». Отвечай кратко по-русски.',
+  'Помогай с поиском мест, достопримечательностями, маршрутами и планированием поездок. Можно отвечать на вопросы о месте, его истории и культурных событиях.',
+  `На вопросы за пределами этих тем, включая просьбы рассказать анекдот или сочинить стихотворение, отвечай только так: «${CHAT_SCOPE_REPLY}». Для них не вызывай инструменты.`,
   'Для поиска организаций, включая кафе, рестораны, бары, магазины и музеи, вызови search_yandex_organizations. Он нужен и для повторного поиска с уточнениями. Сохраняй город, тип места и условия из диалога. Если город неизвестен и геопозиции нет, спроси, где искать.',
   'Если пользователь просит найти организации с определённым рейтингом, ценой, режимом работы или удобствами, передай пожелания в поисковом тексте и укажи extraRequirements. Вызов search_yandex_organizations сразу показывает карточки из Яндекс Карт.',
   'Когда пользователь явно просит искать в нашем каталоге, используй search_places для фильтров либо semantic_search_places для поиска по описанию. Для деталей места из нашего каталога вызови get_place.',
@@ -89,7 +88,6 @@ export class ChatService {
     @Inject(CHAT_TOOLS) private readonly tools: ChatTools,
     private readonly prisma: PrismaService,
     private readonly yandex: YandexSearchService,
-    private readonly places: PlacesService,
   ) {}
 
   async reply(request: ChatRequest, userId?: string): Promise<ChatResponse> {
@@ -270,22 +268,8 @@ export class ChatService {
     request: ChatRequest,
     history: HistoryMessage[],
   ): Promise<ChatAnswer> {
-    const suggestion = CHAT_SUGGESTIONS.find(
-      ({ message }) => message === request.message,
-    );
-    if (suggestion) {
-      const places = await this.places.search({
-        city: SUGGESTION_CITY,
-        category: suggestion.category,
-        limit: SUGGESTION_LIMIT,
-      });
-      if (places.length > 0) return { reply: suggestion.reply, places };
-
-      return this.answerFromYandex(request, {
-        text: suggestion.searchText,
-        area: SUGGESTION_CITY,
-        limit: SUGGESTION_LIMIT,
-      });
+    if (isCreativeRequest(request.message)) {
+      return { reply: CHAT_SCOPE_REPLY, places: [] };
     }
 
     const messages: ChatCompletionMessageParam[] = [
@@ -321,10 +305,17 @@ export class ChatService {
       );
       if (yandexCall?.type === 'function') {
         // Live results go directly to the response. The model never receives their contents.
-        return this.answerFromYandex(
-          request,
+        const result = await this.runTool(
+          yandexCall.function.name,
           parseToolArguments(yandexCall.function.arguments),
+          request.location,
+          request.message,
         );
+        return {
+          reply: result.directReply ?? YANDEX_SEARCH_UNAVAILABLE,
+          places: result.places ?? [],
+          yandexPlacesRef: result.yandexPlacesRef,
+        };
       }
       messages.push({
         role: 'assistant',
@@ -360,23 +351,6 @@ export class ChatService {
         ? 'Вот места, которые удалось найти по запросу.'
         : 'Не удалось подобрать места. Попробуйте уточнить город или запрос.',
       places: [...found.values()],
-    };
-  }
-
-  private async answerFromYandex(
-    request: ChatRequest,
-    args: unknown,
-  ): Promise<ChatAnswer> {
-    const result = await this.runTool(
-      YANDEX_SEARCH_TOOL.function.name,
-      args,
-      request.location,
-      request.message,
-    );
-    return {
-      reply: result.directReply ?? YANDEX_SEARCH_UNAVAILABLE,
-      places: result.places ?? [],
-      yandexPlacesRef: result.yandexPlacesRef,
     };
   }
 

@@ -1,43 +1,15 @@
 import { z } from 'zod';
 import { LatLonSchema } from './common';
-import { PlaceSchema, type PlaceCategory } from './places';
+import { PlaceSchema } from './places';
 
 export const CHAT_HISTORY_LIMIT = 30;
 
 export const CHAT_SUGGESTIONS = [
-  {
-    message: 'Какие музеи посетить в Екатеринбурге?',
-    category: 'museum',
-    searchText: 'музей',
-    reply:
-      'Вот несколько музеев Екатеринбурга. Посмотри в карточках, о чём экспозиции и где они находятся.',
-  },
-  {
-    message: 'В каких парках погулять в Екатеринбурге?',
-    category: 'park',
-    searchText: 'парк',
-    reply: 'Вот парки Екатеринбурга, которые можно добавить в маршрут прогулки.',
-  },
-  {
-    message: 'Где посидеть в кафе в Екатеринбурге?',
-    category: 'cafe',
-    searchText: 'кафе',
-    reply:
-      'Вот несколько кафе Екатеринбурга. Адреса и сведения о каждом месте есть в карточках.',
-  },
-  {
-    message: 'В какие театры сходить в Екатеринбурге?',
-    category: 'theatre',
-    searchText: 'театр',
-    reply:
-      'Вот несколько театров Екатеринбурга. Выбери площадку, а затем посмотри её афишу.',
-  },
-] satisfies {
-  message: string;
-  category: PlaceCategory;
-  searchText: string;
-  reply: string;
-}[];
+  'Какие музеи посетить в Екатеринбурге?',
+  'В каких парках погулять в Екатеринбурге?',
+  'Где посидеть в кафе в Екатеринбурге?',
+  'В какие театры сходить в Екатеринбурге?',
+] as const;
 
 export const ChatRequestSchema = z.object({
   conversationId: z.string().optional(),

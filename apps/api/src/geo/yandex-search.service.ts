@@ -59,11 +59,11 @@ const CATEGORY_WORDS: [string, PlaceCategory][] = [
   ['бар', 'bar'],
   ['паб', 'bar'],
   ['музей', 'museum'],
-  ['памятник', 'monument'],
-  ['достопримечательн', 'monument'],
   ['парк', 'park'],
   ['сквер', 'park'],
   ['театр', 'theatre'],
+  ['памятник', 'monument'],
+  ['достопримечательн', 'monument'],
 ];
 
 const CUISINE_WORDS = [
@@ -215,12 +215,21 @@ export class YandexSearchService {
     entry: YandexSearchCacheEntry,
     cacheKey?: string,
   ): Place[] {
-    return entry.places.map((place) => ({
-      ...place,
-      yandexSearchExpiresAt: entry.expiresAt,
-      ...(cacheKey &&
-        place.yandexOrganizationId && { yandexCacheRef: cacheKey }),
-    }));
+    return entry.places.map((place) => {
+      // Older entries may have a generic category. The first sentence stores source categories.
+      const sourceCategories =
+        place.category === 'monument' && place.description?.split('. ', 1)[0];
+      const category = sourceCategories
+        ? guessCategory([sourceCategories])
+        : place.category;
+      return {
+        ...place,
+        category: category === 'other' ? place.category : category,
+        yandexSearchExpiresAt: entry.expiresAt,
+        ...(cacheKey &&
+          place.yandexOrganizationId && { yandexCacheRef: cacheKey }),
+      };
+    });
   }
 
   private async fetchLivePlaces(
