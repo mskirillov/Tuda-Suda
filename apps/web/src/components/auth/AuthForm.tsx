@@ -88,7 +88,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
           ? await register(submission.parsed.data)
           : await login(submission.parsed.data);
       setSession(session);
-      router.replace('/');
+      router.replace('/map');
     } catch (reason) {
       setError(
         reason instanceof Error
