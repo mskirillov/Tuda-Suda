@@ -16,7 +16,8 @@ COPY packages/contracts/ packages/contracts/
 COPY apps/api/ apps/api/
 RUN pnpm --filter @tuda-suda/contracts build \
     && pnpm --filter api exec prisma generate \
-    && pnpm --filter api build
+    && pnpm --filter api build \
+    && chmod -R a+rX /app
 
 ENV NODE_ENV=production
 WORKDIR /app/apps/api
