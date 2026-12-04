@@ -7,41 +7,31 @@
   --pine: #0b3027;
   --pine-light: #19513e;
 
-  --bg: var(--cream);
-  --surface: #fffdf8;
-  --surface-soft: #f2eee5;
-  --tint: #e3eee6;
-  --tint-text: #15533d;
-  --text: #142a23;
-  --muted: #54635a;
-  --line: #ded8cb;
-  --error: #b42318;
-  --focus: var(--green);
+  --bg: light-dark(var(--cream), var(--dark));
+  --surface: light-dark(#fffdf8, var(--green-2));
+  --surface-soft: light-dark(#f2eee5, #102b24);
+  --tint: light-dark(#e3eee6, #214638);
+  --tint-text: light-dark(#15533d, #b7dec7);
+  --text: light-dark(#142a23, #eef3ef);
+  --muted: light-dark(#54635a, #a9bbb1);
+  --line: light-dark(#ded8cb, #325146);
+  --error: light-dark(#b42318, #ff9d93);
+  --focus: light-dark(var(--green), var(--yellow));
   --radius: 18px;
   --control-radius: 12px;
-  --shadow-sm: 0 2px 6px rgb(22 47 37 / 5%);
-  --shadow: 0 16px 46px rgb(22 47 37 / 10%);
+  --shadow-sm: 0 2px 6px light-dark(rgb(22 47 37 / 5%), rgb(0 0 0 / 10%));
+  --shadow: 0 16px 46px light-dark(rgb(22 47 37 / 10%), rgb(0 0 0 / 24%));
   --motion: 180ms ease;
   --pop: 320ms cubic-bezier(0.2, 0.8, 0.3, 1);
+  color-scheme: light dark;
+}
+
+:root[data-theme='light'] {
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: var(--dark);
-    --surface: var(--green-2);
-    --surface-soft: #102b24;
-    --tint: #214638;
-    --tint-text: #b7dec7;
-    --text: #eef3ef;
-    --muted: #a9bbb1;
-    --line: #325146;
-    --shadow-sm: 0 2px 6px rgb(0 0 0 / 10%);
-    --shadow: 0 16px 46px rgb(0 0 0 / 24%);
-    --error: #ff9d93;
-    --focus: var(--yellow);
-    color-scheme: dark;
-  }
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 *,
@@ -105,8 +95,8 @@ textarea {
 }
 
 .btn {
-  background: var(--pine);
-  color: #fff9eb;
+  background: light-dark(var(--pine), var(--yellow));
+  color: light-dark(#fff9eb, #241a0b);
 }
 
 .btn-ghost {
@@ -116,7 +106,7 @@ textarea {
 }
 
 .btn:hover:not(:disabled) {
-  background: var(--pine-light);
+  background: light-dark(var(--pine-light), #f7cc80);
   box-shadow: var(--shadow-sm);
 }
 
@@ -200,17 +190,6 @@ select.input {
   from {
     opacity: 0;
     transform: translateY(7px);
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  .btn {
-    background: var(--yellow);
-    color: #241a0b;
-  }
-
-  .btn:hover:not(:disabled) {
-    background: #f7cc80;
   }
 }
 

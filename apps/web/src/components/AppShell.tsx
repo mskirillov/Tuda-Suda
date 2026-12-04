@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { UserMenu } from '@/components/auth/UserMenu';
 import { Icon } from '@/components/Icon';
 import { PlannerNav } from '@/components/layout/PlannerNav';
+import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import styles from './AppShell.module.css';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -13,7 +14,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <span>Туда<b>·</b>Сюда</span>
         </Link>
         <PlannerNav />
-        <div className={styles.account}><UserMenu /></div>
+        <div className={styles.account}>
+          <ThemeToggle />
+          <UserMenu />
+        </div>
       </header>
       <div className={styles.content}>{children}</div>
       <footer className={styles.attribution}>

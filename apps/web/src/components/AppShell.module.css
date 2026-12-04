@@ -101,6 +101,7 @@
   grid-area: account;
   align-items: center;
   justify-content: flex-end;
+  gap: clamp(0.35rem, 0.75vw, 0.65rem);
 }
 
 .content {

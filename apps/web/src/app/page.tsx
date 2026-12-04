@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Icon } from '@/components/Icon';
+import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import styles from './landing.module.css';
 
 export default function LandingPage() {
@@ -13,7 +14,8 @@ export default function LandingPage() {
             <span>Туда<b>·</b>Сюда</span>
           </Link>
           <nav className={styles.nav} aria-label="Навигация по сайту">
-            <Link href="/about">Как это работает</Link>
+            <Link href="/about" className={styles.how}>Как это работает</Link>
+            <ThemeToggle />
             <Link href="/login" className={styles.login}><Icon name="person" /> Войти</Link>
           </nav>
         </header>

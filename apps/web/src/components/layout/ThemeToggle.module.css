@@ -1,0 +1,17 @@
+.toggle {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, currentColor 23%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  cursor: pointer;
+  transition: background-color var(--motion);
+}
+
+.toggle:hover {
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}

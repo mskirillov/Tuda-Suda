@@ -17,7 +17,10 @@ import { AppModule } from '../src/app.module';
 import { CHAT_SCOPE_REPLY } from '../src/chat/chat-scope';
 import { CHAT_TOOLS, type ToolResult } from '../src/chat/chat.tools';
 import { LlmService } from '../src/chat/llm.service';
-import { YANDEX_SEARCH_TOOL } from '../src/chat/yandex-search.tool';
+import {
+  YANDEX_SEARCH_TOOL,
+  YANDEX_SEARCH_UNAVAILABLE,
+} from '../src/chat/yandex-search.tool';
 import { HttpErrorFilter } from '../src/common/http-error.filter';
 import { YandexRatingWorker } from '../src/geo/yandex-rating.worker';
 import { YandexSearchService } from '../src/geo/yandex-search.service';
@@ -123,7 +126,7 @@ describe('Chat history (e2e)', () => {
   });
 
   it.each([
-    CHAT_SUGGESTIONS[2],
+    'Найди кофейни в нашем каталоге.',
     'Расскажи, где в Екатеринбурге можно послушать стихи.',
   ])(
     'sends a travel request to the model and its tools: %s',
@@ -152,6 +155,65 @@ describe('Chat history (e2e)', () => {
       );
     },
   );
+
+  it.each([
+    [CHAT_SUGGESTIONS[0], 'музей'],
+    [CHAT_SUGGESTIONS[1], 'парк'],
+    [CHAT_SUGGESTIONS[2], 'кафе'],
+    [CHAT_SUGGESTIONS[3], 'театр'],
+    ['в каких парках погулять в Екатеринбурге', 'парк'],
+  ])('uses the model with Yandex search for %s', async (message, text) => {
+    const owner = await createUser();
+    const name = YANDEX_SEARCH_TOOL.function.name;
+    const args = { text, area: 'Екатеринбург' };
+    const livePlace = { ...place, yandexSearchExpiresAt: Date.now() + 60_000 };
+    const directReply = 'Вот что нашлось в Яндекс Картах.';
+    complete.mockReturnValueOnce({
+      role: 'assistant',
+      content: null,
+      tool_calls: [
+        {
+          id: 'yandex',
+          type: 'function',
+          function: { name, arguments: JSON.stringify(args) },
+        },
+      ],
+    });
+    execute.mockReturnValueOnce({ output: null, places: [livePlace], directReply });
+
+    const result = await request(app.getHttpServer())
+      .post('/chat')
+      .auth(owner, { type: 'bearer' })
+      .send({ message })
+      .expect(200);
+    expect(ChatResponseSchema.parse(result.body)).toMatchObject({
+      reply: directReply,
+      places: [livePlace],
+    });
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(complete).toHaveBeenCalledWith(
+      expect.arrayContaining([{ role: 'user', content: message }]),
+      [YANDEX_SEARCH_TOOL],
+      { type: 'function', function: { name } },
+    );
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(execute).toHaveBeenCalledWith(name, args, undefined, message);
+  });
+
+  it('does not silently search the catalog when the model skips Yandex for a suggestion', async () => {
+    const owner = await createUser();
+    const result = await request(app.getHttpServer())
+      .post('/chat')
+      .auth(owner, { type: 'bearer' })
+      .send({ message: CHAT_SUGGESTIONS[1] })
+      .expect(200);
+    expect(ChatResponseSchema.parse(result.body)).toMatchObject({
+      reply: YANDEX_SEARCH_UNAVAILABLE,
+      places: [],
+    });
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(execute).not.toHaveBeenCalled();
+  });
 
   it.each([
     'расскажи анекдот',

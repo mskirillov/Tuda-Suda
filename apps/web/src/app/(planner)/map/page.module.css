@@ -51,16 +51,28 @@
 
 @media (min-width: 761px) {
   .home {
+    --chat-row: calc((100% - var(--workspace-gap)) / 2);
     grid-template-columns: minmax(16rem, 0.72fr) minmax(0, 1fr);
-    grid-template-rows: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(0, var(--chat-row)) minmax(0, 1fr);
     grid-template-areas: "chat map" "places map";
+    transition: grid-template-rows var(--pop);
+  }
+
+  .home:has(> [data-chat-collapsed='true']) {
+    --chat-row: 3rem;
   }
 }
 
 @media (min-width: 1060px) {
   .home {
-    grid-template-columns: clamp(17.5rem, 24vw, 24rem) minmax(0, 1fr) clamp(17.5rem, 23vw, 23rem);
+    --chat-column: clamp(17.5rem, 24vw, 24rem);
+    grid-template-columns: var(--chat-column) minmax(0, 1fr) clamp(17.5rem, 23vw, 23rem);
     grid-template-rows: minmax(0, 1fr);
     grid-template-areas: "chat map places";
+    transition: grid-template-columns var(--pop);
+  }
+
+  .home:has(> [data-chat-collapsed='true']) {
+    --chat-column: 3rem;
   }
 }

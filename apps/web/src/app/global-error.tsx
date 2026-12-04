@@ -1,10 +1,14 @@
 'use client';
 
+import { themeInitScript } from '@/lib/theme';
 import styles from './error-pages.module.css';
 
 export default function GlobalError() {
   return (
-    <html lang="ru">
+    <html lang="ru" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className={styles.standalone}>
         <title>Сайт временно недоступен — Туда·Сюда</title>
         <main className={styles.screen}>

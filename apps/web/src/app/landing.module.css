@@ -1,11 +1,10 @@
 .landing {
-  --ink: #14392e;
-  --quiet: #496056;
-  --rule: #d3cbbb;
-  background: radial-gradient(ellipse at 10% 12%, #f9eacf, transparent 48%),
-    radial-gradient(ellipse at 92% 84%, #e8eee1, transparent 42%), var(--cream);
+  --ink: light-dark(#14392e, #eef3ef);
+  --quiet: light-dark(#496056, #b7c9bd);
+  --rule: light-dark(#d3cbbb, #395c4f);
+  background: radial-gradient(ellipse at 10% 12%, light-dark(#f9eacf, #293e2a), transparent 48%),
+    radial-gradient(ellipse at 92% 84%, light-dark(#e8eee1, #174030), transparent 42%), var(--bg);
   color: var(--ink);
-  color-scheme: light;
 }
 
 .container {
@@ -55,7 +54,7 @@
 
 .logo b {
   margin-inline: 0.05em;
-  color: #966318;
+  color: light-dark(#966318, var(--yellow));
 }
 
 .nav {
@@ -80,13 +79,13 @@
   padding-inline: clamp(0.55rem, 1.4vw, 1.1rem);
   border: 1px solid var(--rule);
   border-radius: 999px;
-  background: #fffaf0;
+  background: light-dark(#fffaf0, #18372e);
   white-space: nowrap;
   transition: background-color var(--motion);
 }
 
 .login:hover {
-  background: #f0dfc0;
+  background: light-dark(#f0dfc0, #24493c);
 }
 
 .login svg {
@@ -95,7 +94,7 @@
 }
 
 .landing :focus-visible {
-  outline-color: var(--pine);
+  outline-color: var(--focus);
 }
 
 .main {
@@ -121,7 +120,7 @@
 }
 
 .intro h1 em {
-  color: #316148;
+  color: light-dark(#316148, #a3d8b8);
   font-family: Georgia, "Times New Roman", serif;
   font-weight: 400;
   letter-spacing: -0.065em;
@@ -193,9 +192,9 @@
   width: min(41%, 29dvh);
   margin: 0;
   padding: clamp(0.4rem, 0.9vw, 0.85rem);
-  border: 1px solid rgb(255 255 255 / 54%);
+  border: 1px solid light-dark(rgb(255 255 255 / 54%), rgb(255 255 255 / 24%));
   border-radius: clamp(0.8rem, 1.5vw, 1.4rem);
-  background: rgb(255 250 240 / 93%);
+  background: light-dark(rgb(255 250 240 / 93%), rgb(15 46 36 / 95%));
   box-shadow: 0 10px 28px rgb(14 40 30 / 24%);
 }
 
@@ -259,7 +258,7 @@
   padding: clamp(0.45rem, 1.6dvh, 1rem);
   border: 1px solid var(--rule);
   border-radius: clamp(0.65rem, 1.2vw, 1.15rem);
-  background: rgb(255 253 248 / 57%);
+  background: light-dark(rgb(255 253 248 / 57%), rgb(21 47 41 / 78%));
 }
 
 .stepIcon {
@@ -268,8 +267,8 @@
   height: clamp(1.55rem, 3.3vw, 2.5rem);
   place-items: center;
   border-radius: 0.6rem;
-  background: #e2eee4;
-  color: #2a6249;
+  background: var(--tint);
+  color: var(--tint-text);
 }
 
 .stepIcon svg {
@@ -343,6 +342,15 @@
 @media (max-width: 360px) {
   .logo {
     gap: 0.3rem;
+  }
+
+  .nav {
+    gap: 0.3rem;
+  }
+
+  .how {
+    max-width: 4.75rem;
+    line-height: 1.2;
   }
 
   .login svg {

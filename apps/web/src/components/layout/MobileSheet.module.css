@@ -3,7 +3,8 @@
 }
 
 .dock,
-.resize {
+.resize,
+.chatToggle {
   display: none;
 }
 
@@ -37,7 +38,22 @@
   flex-direction: column;
 }
 
-.chat > :last-child {
+.chatHeader {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.chatBody {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.chatBody > :last-child {
   min-height: 0;
   flex: 1;
 }
@@ -47,6 +63,94 @@
   overflow-y: auto;
   overscroll-behavior-y: contain;
   scrollbar-gutter: stable;
+}
+
+@media (min-width: 761px) {
+  .chat {
+    overflow: clip;
+    transition: padding var(--pop);
+  }
+
+  .chatHeader {
+    transition: gap var(--pop);
+  }
+
+  .chatHeader .title {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    transition: opacity var(--motion), visibility var(--motion);
+  }
+
+  .chatBody {
+    transition: opacity var(--motion), visibility var(--motion);
+  }
+
+  .chatToggle {
+    display: inline-flex;
+    min-width: 2rem;
+    min-height: 2rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: var(--control-radius);
+    background: var(--surface-soft);
+    color: var(--tint-text);
+    cursor: pointer;
+    font-size: 0.875rem;
+    font-weight: 650;
+    transition: background-color var(--motion), gap var(--pop), padding var(--pop);
+  }
+
+  .chatToggle:hover {
+    background: var(--tint);
+  }
+
+  .chatToggle svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .chatToggle span {
+    max-width: 5rem;
+    overflow: hidden;
+    white-space: nowrap;
+    transition: max-width var(--pop), opacity var(--motion);
+  }
+
+  .sheet[data-chat-collapsed='true'] .chat {
+    padding: 0.4rem;
+  }
+
+  .sheet[data-chat-collapsed='true'] .chatBody {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@media (min-width: 1060px) {
+  .sheet[data-chat-collapsed='true'] .chatHeader {
+    gap: 0;
+  }
+
+  .sheet[data-chat-collapsed='true'] .chatHeader .title {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  .chatToggle[aria-expanded='false'] {
+    gap: 0;
+    padding-inline: 0.4rem;
+  }
+
+  .chatToggle[aria-expanded='false'] span {
+    max-width: 0;
+    opacity: 0;
+  }
 }
 
 @media (max-width: 760px) {

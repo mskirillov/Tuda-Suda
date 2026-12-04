@@ -18,6 +18,7 @@ const views = [
 export function MobileSheet({ chat, places }: MobileSheetProps) {
   const [active, setActive] = useState<(typeof views)[number]['key']>('map');
   const [expanded, setExpanded] = useState(false);
+  const [chatCollapsed, setChatCollapsed] = useState(false);
 
   return (
     <>
@@ -26,6 +27,7 @@ export function MobileSheet({ chat, places }: MobileSheetProps) {
         className={styles.sheet}
         data-open={active !== 'map'}
         data-expanded={expanded}
+        data-chat-collapsed={chatCollapsed}
       >
         <button
           type="button"
@@ -43,8 +45,22 @@ export function MobileSheet({ chat, places }: MobileSheetProps) {
           aria-labelledby="chat-title"
           data-active={active === 'chat'}
         >
-          <h2 id="chat-title" className={styles.title}><Icon name="spark" /> Чат</h2>
-          {chat}
+          <div className={styles.chatHeader}>
+            <h2 id="chat-title" className={styles.title}><Icon name="spark" /> Чат</h2>
+            <button
+              type="button"
+              className={styles.chatToggle}
+              aria-controls="home-chat-content"
+              aria-expanded={!chatCollapsed}
+              aria-label={chatCollapsed ? 'Показать чат' : 'Скрыть чат'}
+              title={chatCollapsed ? 'Показать чат' : 'Скрыть чат'}
+              onClick={() => setChatCollapsed((value) => !value)}
+            >
+              <Icon name="panel" />
+              <span>{chatCollapsed ? 'Показать' : 'Скрыть'}</span>
+            </button>
+          </div>
+          <div id="home-chat-content" className={styles.chatBody}>{chat}</div>
         </section>
         <section
           id="home-places"
