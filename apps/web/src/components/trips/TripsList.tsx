@@ -3,6 +3,7 @@
 import { CreateTripSchema, type Trip } from '@tuda-suda/contracts';
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
+import { Icon } from '@/components/Icon';
 import { createTrip, listTrips } from '@/lib/api/trips';
 import { TripMetadata } from './TripMetadata';
 import styles from './trips.module.css';
@@ -71,7 +72,10 @@ export function TripsList() {
 
   return (
     <>
-      <h1>Мои поездки</h1>
+      <header className={styles.hero}>
+        <span className={styles.heroIcon}><Icon name="trip" /></span>
+        <h1>Мои поездки</h1>
+      </header>
       <form
         className={`card ${styles.create}`}
         onSubmit={(event) => void submit(event)}
@@ -110,7 +114,7 @@ export function TripsList() {
           />
         </label>
         <button className="btn" type="submit" disabled={!trips || saving}>
-          {saving ? 'Создаём…' : 'Создать поездку'}
+          <Icon name="plus" /> {saving ? 'Создаём…' : 'Создать поездку'}
         </button>
         {formError && (
           <p className="error" role="alert">
@@ -138,16 +142,19 @@ export function TripsList() {
       ) : !trips ? (
         <p role="status">Загружаем поездки…</p>
       ) : trips.length === 0 ? (
-        <p className="muted">У вас пока нет поездок.</p>
+        <div className={styles.empty}>
+          <p>У вас пока нет поездок.</p>
+          <Link className="btn-ghost" href="/map"><Icon name="map" /> Найти места</Link>
+        </div>
       ) : (
-        <ul className={styles.list}>
+        <ul className={`${styles.list} ${styles.catalog}`}>
           {trips.map((trip) => (
             <li key={trip.id} className="card">
               <Link
                 className={styles.tripLink}
                 href={`/trips/${encodeURIComponent(trip.id)}`}
               >
-                {trip.title}
+                <Icon name="trip" /> <span>{trip.title}</span>
               </Link>
               <TripMetadata trip={trip} />
             </li>

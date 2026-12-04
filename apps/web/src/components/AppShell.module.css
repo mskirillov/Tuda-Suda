@@ -1,110 +1,147 @@
 .shell {
   display: flex;
-  flex-direction: column;
   min-height: 100dvh;
+  flex-direction: column;
+  background: radial-gradient(ellipse at 30% 0%, var(--tint), transparent 55%), var(--bg);
 }
 
 .header {
   position: sticky;
   top: 0;
   z-index: 20;
-  display: flex;
+  display: grid;
+  grid-template-areas: "logo nav account";
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  padding: 10px 16px;
-  background: var(--green);
-  color: #fff;
+  gap: 1rem;
+  padding: 0.65rem clamp(0.75rem, 3vw, 2.5rem);
+  border-bottom: 1px solid rgb(255 255 255 / 14%);
+  background: linear-gradient(115deg, var(--pine), #103a30 62%, #194c3c);
+  color: #fffaf0;
 }
 
 .logo {
-  color: inherit;
-  font-size: 1.25rem;
+  display: inline-flex;
+  grid-area: logo;
+  width: fit-content;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: clamp(1.05rem, 2.3vw, 1.5rem);
   font-weight: 800;
+  letter-spacing: -0.035em;
   text-decoration: none;
+  white-space: nowrap;
 }
 
-.logo span {
+.brandIcon {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 0.7rem;
+  background: var(--yellow);
+  color: var(--pine);
+}
+
+.logo b {
+  margin-inline: 0.08em;
   color: var(--yellow);
 }
 
-.about {
-  flex-shrink: 0;
-  margin-inline: clamp(8px, 2vw, 20px);
+.nav {
+  display: flex;
+  grid-area: nav;
+  justify-content: center;
+  gap: 0.2rem;
+  padding: 0.25rem;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 16%);
+}
+
+.nav a {
+  display: inline-flex;
+  min-height: 2.45rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  color: #e1ebe4;
   font-size: 0.875rem;
-  font-weight: 600;
-  text-underline-offset: 3px;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--motion), color var(--motion);
 }
 
-.about:hover {
-  color: var(--yellow);
+.nav a:hover {
+  background: rgb(255 255 255 / 12%);
+  color: white;
 }
 
-.logo:focus-visible,
-.about:focus-visible {
-  outline: 2px solid var(--yellow);
-  outline-offset: 4px;
+.nav a[aria-current='page'] {
+  background: #ddecdf;
+  color: var(--pine);
+}
+
+.nav svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.header :focus-visible {
+  outline-color: var(--yellow);
+}
+
+.account {
+  display: flex;
+  min-width: 0;
+  min-height: 2.5rem;
+  grid-area: account;
+  align-items: center;
+  justify-content: flex-end;
 }
 
 .content {
   display: flex;
+  min-height: 0;
   flex: 1;
   flex-direction: column;
-  min-height: 0;
 }
 
 .attribution {
   flex: none;
-  padding: 3px 16px;
+  padding: 0.3rem clamp(0.75rem, 3vw, 2.5rem);
   color: var(--muted);
   font-size: 0.75rem;
   text-align: end;
 }
 
 .attribution a {
-  color: inherit;
+  text-underline-offset: 0.15em;
 }
 
 .shell:has(> .content > [data-home]) {
-  --catalog-credit-height: 1.5rem;
-
-  position: relative;
+  height: 100dvh;
 }
 
-.shell:has(> .content > [data-home]) .attribution {
-  position: absolute;
-  z-index: 2;
-  inset-inline-end: 0;
-  inset-block-end: env(safe-area-inset-bottom, 0px);
-  display: flex;
-  min-height: var(--catalog-credit-height);
-  align-items: center;
-  gap: 0.25em;
-  padding-block: 0;
-  background: transparent;
-  pointer-events: none;
-}
-
-.shell:has(> .content > [data-home]) .attribution a {
-  pointer-events: auto;
-}
-
-@media (min-width: 641px) {
-  .shell:has(> .content > [data-home]) {
-    height: 100dvh;
-  }
-}
-
-@media (641px <= width < 1025px) {
-  .shell:has(> .content > [data-home]) .attribution {
-    inset-inline-end: 50%;
-  }
-}
-
-@media (max-width: 640px) {
+@media (max-width: 680px) {
   .header {
-    padding: 8px 12px;
+    grid-template-areas: "logo account" "nav nav";
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.35rem 0.65rem;
+    padding-block: 0.3rem 0.45rem;
   }
 
-  .logo {
-    font-size: 1.0625rem;
+  .nav a {
+    flex: 1;
+    padding-inline: 0.3rem;
+  }
+}
+
+@media (max-width: 355px) {
+  .nav svg {
+    display: none;
   }
 }

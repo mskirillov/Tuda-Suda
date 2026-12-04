@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from '@/components/Icon';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { YANDEX_MAPS_KEY } from '@/lib/config';
 import { useMapStore } from '@/stores/mapStore';
@@ -80,7 +81,7 @@ export function YandexMap({
       )}
       {geolocationUnavailable && (
         <p className={styles.hint} role="status">
-          Геолокация недоступна. Укажи город в поиске.
+          <Icon name="info" /> Геолокация недоступна. Укажите город в поиске.
         </p>
       )}
     </div>

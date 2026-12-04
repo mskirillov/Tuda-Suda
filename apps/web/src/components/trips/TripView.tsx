@@ -4,6 +4,7 @@ import type { TripDates, TripDetails, UpdateTripPlaceBody } from '@tuda-suda/con
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { Icon } from '@/components/Icon';
 import { YandexMap } from '@/components/map/YandexMap';
 import { PlaceCard } from '@/components/places/PlaceCard';
 import { deleteTrip, getTrip, removePlaceFromTrip, updateTripDates, updateTripPlace } from '@/lib/api/trips';
@@ -141,7 +142,7 @@ export function TripView({ id }: { id: string }) {
   return (
     <>
       <Link className={styles.back} href="/trips">
-        ← Мои поездки
+        <Icon name="trip" /> Мои поездки
       </Link>
       {error && (
         <p className="error" role="alert">
@@ -150,9 +151,11 @@ export function TripView({ id }: { id: string }) {
       )}
       {trip ? (
         <>
-          <h1>{trip.title}</h1>
-          <TripMetadata trip={trip} />
-          <TripDatesEditor dates={trip} busy={pending !== null} onSave={saveTripDates} />
+          <header className={styles.hero}>
+            <h1>{trip.title}</h1>
+            <TripMetadata trip={trip} />
+            <TripDatesEditor dates={trip} busy={pending !== null} onSave={saveTripDates} />
+          </header>
           <div className={styles.tripLayout}>
             <section aria-labelledby="trip-places-title">
               <h2 id="trip-places-title">Места в поездке</h2>

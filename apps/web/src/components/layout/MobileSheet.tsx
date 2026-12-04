@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import { Icon } from '@/components/Icon';
 import styles from './MobileSheet.module.css';
 
 interface MobileSheetProps {
@@ -8,63 +9,70 @@ interface MobileSheetProps {
   places: ReactNode;
 }
 
+const views = [
+  { key: 'map', label: 'Карта', icon: 'map' },
+  { key: 'chat', label: 'Чат', icon: 'chat' },
+  { key: 'places', label: 'Места', icon: 'pin' },
+] as const;
+
 export function MobileSheet({ chat, places }: MobileSheetProps) {
-  const [active, setActive] = useState<'chat' | 'places'>('chat');
+  const [active, setActive] = useState<(typeof views)[number]['key']>('map');
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <div id="home-sheet" className={styles.sheet} data-expanded={expanded}>
-      <div className={styles.toolbar}>
-        <div className={styles.tabs} role="group" aria-label="Разделы панели">
-          <button
-            type="button"
-            className="btn-ghost"
-            aria-controls="home-chat"
-            aria-pressed={active === 'chat'}
-            onClick={() => setActive('chat')}
-          >
-            Чат
-          </button>
-          <button
-            type="button"
-            className="btn-ghost"
-            aria-controls="home-places"
-            aria-pressed={active === 'places'}
-            onClick={() => setActive('places')}
-          >
-            Места
-          </button>
-        </div>
+    <>
+      <div
+        id="home-sheet"
+        className={styles.sheet}
+        data-open={active !== 'map'}
+        data-expanded={expanded}
+      >
         <button
           type="button"
-          className="btn-ghost"
+          className={styles.resize}
           aria-controls="home-sheet"
           aria-expanded={expanded}
           aria-label={expanded ? 'Свернуть панель' : 'Развернуть панель'}
           onClick={() => setExpanded((value) => !value)}
         >
-          <span aria-hidden="true">{expanded ? '▾' : '▴'}</span>
+          <Icon name="chevron" />
         </button>
+        <section
+          id="home-chat"
+          className={`${styles.section} ${styles.chat}`}
+          aria-labelledby="chat-title"
+          data-active={active === 'chat'}
+        >
+          <h2 id="chat-title" className={styles.title}><Icon name="spark" /> Чат</h2>
+          {chat}
+        </section>
+        <section
+          id="home-places"
+          className={`${styles.section} ${styles.places}`}
+          aria-labelledby="places-title"
+          data-active={active === 'places'}
+        >
+          <h2 id="places-title" className={styles.title}><Icon name="pin" /> Места</h2>
+          {places}
+        </section>
       </div>
-
-      <section
-        id="home-chat"
-        className={`${styles.section} ${styles.chat}`}
-        aria-labelledby="chat-title"
-        data-active={active === 'chat'}
-      >
-        <h2 id="chat-title" className={styles.title}>Чат</h2>
-        {chat}
-      </section>
-      <section
-        id="home-places"
-        className={`${styles.section} ${styles.places}`}
-        aria-labelledby="places-title"
-        data-active={active === 'places'}
-      >
-        <h2 id="places-title" className={styles.title}>Места</h2>
-        {places}
-      </section>
-    </div>
+      <div className={styles.dock} role="group" aria-label="Режим просмотра">
+        {views.map(({ key, label, icon }) => (
+          <button
+            key={key}
+            type="button"
+            aria-controls={`home-${key}`}
+            aria-pressed={active === key}
+            onClick={() => {
+              setActive(key);
+              if (key === 'map') setExpanded(false);
+            }}
+          >
+            <Icon name={icon} />
+            {label}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }

@@ -2,119 +2,156 @@
   display: contents;
 }
 
-.toolbar {
+.dock,
+.resize {
   display: none;
 }
 
 .section {
   min-width: 0;
-  padding: 1rem;
-  background: var(--map-panel-bg, var(--surface));
+  min-height: 0;
+  padding: clamp(0.7rem, 1.2vw, 1rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1.125rem;
+  letter-spacing: -0.02em;
+}
+
+.title svg {
+  color: var(--tint-text);
 }
 
 .chat {
+  --chat-panel-height: auto;
+  display: flex;
   grid-area: chat;
+  flex-direction: column;
+}
+
+.chat > :last-child {
+  min-height: 0;
+  flex: 1;
 }
 
 .places {
   grid-area: places;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
 }
 
-@media (min-width: 641px) {
-  .section {
-    min-height: 0;
-  }
-
-  .chat {
-    --chat-panel-height: auto;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-
-  .chat > :last-child {
-    flex: 1;
-    min-height: 0;
-  }
-
-  .places {
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
-    scrollbar-gutter: stable;
-    padding-block-end: calc(1rem + var(--catalog-credit-height, 0px));
-  }
-}
-
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .sheet {
     position: absolute;
-    inset: auto 0 0;
+    inset: auto var(--workspace-gap) var(--dock-offset);
     z-index: 1;
     display: flex;
-    height: var(--mobile-sheet-height);
-    max-height: 100%;
+    height: min(57%, calc(100% - var(--dock-offset) - var(--workspace-gap)));
     flex-direction: column;
     overflow: hidden;
-    padding-bottom: calc(
-      env(safe-area-inset-bottom, 0px) + var(--catalog-credit-height, 0px)
-    );
-    border-radius: 16px 16px 0 0;
-    background: var(--map-panel-bg, var(--surface));
-    box-shadow: 0 -6px 20px rgb(0 0 0 / 18%);
-    transition: height 200ms ease;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    transition: height var(--pop);
+  }
+
+  .sheet[data-open='false'] {
+    visibility: hidden;
+  }
+
+  .sheet[data-open='true'] {
+    animation: slide-in var(--pop) both;
   }
 
   .sheet[data-expanded='true'] {
-    height: 100%;
-    border-radius: 0;
+    height: calc(100% - var(--dock-offset) - var(--workspace-gap));
   }
 
-  .toolbar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
+  .resize {
+    display: grid;
+    min-height: 2rem;
+    flex: none;
+    place-items: center;
+    border: 0;
     border-bottom: 1px solid var(--line);
+    background: var(--surface-soft);
+    color: var(--tint-text);
+    cursor: pointer;
   }
 
-  .tabs {
-    display: flex;
-    flex: 1;
-    gap: 8px;
+  .resize:focus-visible {
+    outline-offset: -3px;
   }
 
-  .tabs button {
-    flex: 1;
-  }
-
-  .tabs button[aria-pressed='true'] {
-    border-color: var(--focus);
-    background: var(--bg);
-    color: var(--focus);
+  .resize[aria-expanded='false'] svg {
+    transform: rotate(180deg);
   }
 
   .section {
-    min-height: 0;
     flex: 1;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 12px;
+    padding: 0.625rem;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
 
-  .section[data-active='false'],
-  .title {
+  .section[data-active='false'] {
     display: none;
   }
 
   .chat {
-    --chat-panel-height: 100%;
-    --chat-panel-margin: 0px;
-    overflow: hidden;
+    --chat-panel-margin: 0.45rem;
+  }
+
+  .dock {
+    z-index: 2;
+    display: grid;
+    min-height: 3.75rem;
+    grid-area: dock;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.3rem;
+    padding: 0.25rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .dock button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    border: 0;
+    border-radius: var(--control-radius);
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color var(--motion), color var(--motion);
+  }
+
+  .dock button:hover,
+  .dock button[aria-pressed='true'] {
+    background: var(--tint);
+    color: var(--tint-text);
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .sheet {
-    transition: none;
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.6rem);
   }
 }
