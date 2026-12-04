@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from '@/components/Icon';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { YANDEX_MAPS_KEY } from '@/lib/config';
+import { getCurrentTheme, subscribeToTheme } from '@/lib/theme';
 import { useMapStore } from '@/stores/mapStore';
 import { connectPlaceMarkers } from './placeMarkers';
 import { loadYmaps, type YandexMapInstance } from './ymaps';
@@ -30,6 +32,7 @@ export function YandexMap({
     let cancelled = false;
     let map: YandexMapInstance | undefined;
     let disconnectMarkers: (() => void) | undefined;
+    let disconnectTheme: (() => void) | undefined;
 
     void loadYmaps(YANDEX_MAPS_KEY)
       .then(
@@ -44,10 +47,12 @@ export function YandexMap({
           const { center, zoom } = store.getState();
           map = new YMap(container, {
             location: { center: [center.lon, center.lat], zoom },
+            theme: getCurrentTheme(),
           });
           map.addChild(new YMapDefaultSchemeLayer());
           map.addChild(new YMapDefaultFeaturesLayer());
           disconnectMarkers = connectPlaceMarkers(map, YMapMarker, store);
+          disconnectTheme = subscribeToTheme(() => map?.update({ theme: getCurrentTheme() }));
           setStatus(null);
         },
       )
@@ -60,6 +65,7 @@ export function YandexMap({
 
     return () => {
       cancelled = true;
+      disconnectTheme?.();
       disconnectMarkers?.();
       map?.destroy();
     };
@@ -80,7 +86,7 @@ export function YandexMap({
       )}
       {geolocationUnavailable && (
         <p className={styles.hint} role="status">
-          Геолокация недоступна. Укажи город в поиске.
+          <Icon name="info" /> Геолокация недоступна. Укажите город в поиске.
         </p>
       )}
     </div>

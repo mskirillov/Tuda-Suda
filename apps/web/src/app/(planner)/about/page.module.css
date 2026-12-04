@@ -1,20 +1,23 @@
 .page {
-  width: min(100% - 32px, 800px);
+  width: min(100% - 32px, 61rem);
   margin-inline: auto;
   padding-block: clamp(24px, 5vw, 56px);
 }
 
 .intro {
-  padding: clamp(20px, 5vw, 40px);
-  border-radius: var(--radius);
-  background: var(--green);
-  color: #fff;
+  padding: clamp(1.25rem, 5vw, 3.5rem);
+  border-radius: calc(var(--radius) + 10px);
+  background: radial-gradient(ellipse at 95% 15%, #317458, transparent 70%),
+    linear-gradient(120deg, var(--pine), var(--pine-light));
+  color: #fffaf0;
+  box-shadow: var(--shadow);
 }
 
 .intro h1 {
   margin: 0;
-  font-size: clamp(1.75rem, 5vw, 2.75rem);
+  font-size: clamp(1.75rem, 5vw, 3.5rem);
   line-height: 1.12;
+  letter-spacing: -0.05em;
 }
 
 .intro p {
@@ -24,13 +27,19 @@
 .action {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
+  min-height: 44px;
+  gap: 0.5rem;
   padding: 8px 14px;
-  border-radius: 10px;
+  border-radius: 999px;
   background: var(--yellow);
   color: #1b1300;
   font-weight: 700;
   text-decoration: none;
+  transition: background-color var(--motion);
+}
+
+.action:hover {
+  background: #f7cc80;
 }
 
 .action:focus-visible {
@@ -44,15 +53,30 @@
 
 .section h2 {
   margin-block: 0 12px;
+  letter-spacing: -0.025em;
 }
 
-.section ul {
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.65rem;
   margin: 0;
-  padding-inline-start: 22px;
+  padding: 0;
+  list-style: none;
 }
 
-.section li + li {
-  margin-block-start: 6px;
+.features li {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.features svg {
+  color: var(--tint-text);
 }
 
 .stack {
@@ -84,7 +108,14 @@
 }
 
 .team p {
-  margin-block: 6px;
+  margin: 0;
+  padding: 0.6rem 0.85rem;
+  border-inline-start: 3px solid var(--tint-text);
+  background: var(--surface);
+}
+
+.team p + p {
+  margin-top: 0.45rem;
 }
 
 @media (max-width: 480px) {

@@ -2,6 +2,7 @@
 
 import type { ConversationSummary } from '@tuda-suda/contracts';
 import { useEffect, useId, useRef, useState } from 'react';
+import { Icon } from '@/components/Icon';
 import { listConversations } from '@/lib/api/chat';
 import { formatDateTime } from '@/lib/format';
 import { readGuestChatHistory } from '@/lib/guestChatHistory';
@@ -81,9 +82,9 @@ export function ChatHistory({
         aria-controls={panelId}
         onClick={() => (history ? close() : void load())}
       >
-        История
+        <Icon name="history" /> История
       </button>
-      <section id={panelId} className={styles.historyMenu} hidden={!history}>
+      <section id={panelId} className={`${styles.historyMenu} enter`} hidden={!history}>
         {history?.status === 'loading' && (
           <p role="status">Загружаем историю…</p>
         )}

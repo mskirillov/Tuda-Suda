@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Icon } from '@/components/Icon';
 import styles from './page.module.css';
 
 export const metadata: Metadata = {
@@ -18,19 +19,19 @@ const stack = [
 
 export default function AboutPage() {
   return (
-    <main className={styles.page}>
+    <main className={`${styles.page} enter`}>
       <header className={styles.intro}>
         <h1>О проекте «Туда·Сюда»</h1>
         <p>Планировщик поездок с ИИ-чатом, картой и расписанием визитов.</p>
-        <Link className={styles.action} href="/map">Открыть карту и чат</Link>
+        <Link className={styles.action} href="/map"><Icon name="map" /> Открыть карту и чат</Link>
       </header>
 
       <section className={styles.section} aria-labelledby="about-features">
         <h2 id="about-features">Что можно сделать</h2>
-        <ul>
-          <li>Спросить в чате, куда сходить, и открыть найденное место на карте.</li>
-          <li>Сохранить место в поездку и назначить день и время визита.</li>
-          <li>Скачать план в PDF или перенести события в календарь.</li>
+        <ul className={styles.features}>
+          <li><Icon name="chat" /> Спросить в чате, куда сходить, и открыть найденное место на карте.</li>
+          <li><Icon name="trip" /> Сохранить место в поездку и назначить день и время визита.</li>
+          <li><Icon name="map" /> Скачать план в PDF или перенести события в календарь.</li>
         </ul>
       </section>
 

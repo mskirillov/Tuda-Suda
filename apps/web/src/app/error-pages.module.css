@@ -13,9 +13,20 @@
   width: min(100%, 32rem);
   padding: clamp(20px, 5vw, 36px);
   border: 1px solid var(--line);
-  border-radius: var(--radius, 12px);
+  border-radius: 1.5rem;
   background: var(--surface);
   text-align: center;
+  box-shadow: var(--shadow, 0 16px 46px rgb(22 47 37 / 10%));
+}
+
+.mark {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  border-radius: 1rem;
+  background: var(--tint);
+  color: var(--tint-text);
 }
 
 .panel h1 {
@@ -38,13 +49,18 @@
   margin-top: 8px;
   padding: 9px 16px;
   border: 1px solid transparent;
-  border-radius: 10px;
-  background: var(--yellow, #f2a900);
+  border-radius: 999px;
+  background: var(--yellow, #efb95b);
   color: #1b1300;
   font: inherit;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
+  transition: background-color var(--motion, 180ms ease);
+}
+
+.action:hover {
+  background: #f7cc80;
 }
 
 .action:focus-visible {
@@ -53,17 +69,17 @@
 }
 
 .standalone {
-  --bg: #f5efe6;
-  --text: #17231d;
-  --surface: #ffffff;
-  --muted: #5d6b63;
-  --line: #e2dacd;
-  --focus: #0e3d2c;
+  --bg: light-dark(#f5efe6, #0c2621);
+  --text: light-dark(#142a23, #eef3ef);
+  --surface: light-dark(#fffdf8, #152f29);
+  --muted: light-dark(#54635a, #a9bbb1);
+  --line: light-dark(#ded8cb, #325146);
+  --focus: light-dark(#12513d, #efb95b);
 
   margin: 0;
-  background: var(--bg);
+  background: radial-gradient(ellipse at top, var(--surface), transparent 70%), var(--bg);
   color: var(--text);
-  color-scheme: light;
+  color-scheme: light dark;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   line-height: 1.45;
 }
@@ -77,15 +93,10 @@
   box-sizing: border-box;
 }
 
-@media (prefers-color-scheme: dark) {
-  .standalone {
-    --bg: #0b2219;
-    --text: #eef3ef;
-    --surface: #123528;
-    --muted: #a9bbb1;
-    --line: #24493a;
-    --focus: #f2a900;
+:global(html[data-theme='light']) .standalone {
+  color-scheme: light;
+}
 
-    color-scheme: dark;
-  }
+:global(html[data-theme='dark']) .standalone {
+  color-scheme: dark;
 }

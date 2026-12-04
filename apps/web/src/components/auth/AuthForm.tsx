@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { LoginSchema, RegisterSchema } from '@tuda-suda/contracts';
 import { useState, type FormEvent } from 'react';
+import { Icon } from '@/components/Icon';
 import { login, register } from '@/lib/api/auth';
 import { useAuthStore } from '@/stores/authStore';
 import styles from './auth.module.css';
@@ -102,7 +103,8 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
 
   return (
     <main className={styles.page}>
-      <div className={styles.panel}>
+      <div className={`${styles.panel} enter`}>
+        <div className={styles.formIcon}><Icon name="person" /></div>
         <h1>{isRegister ? 'Создать аккаунт' : 'Войти'}</h1>
         <form
           className={styles.form}
@@ -154,6 +156,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
           </Link>
         </p>
       </div>
+      <div className={`${styles.authPhoto} enter`} aria-hidden="true" />
     </main>
   );
 }
