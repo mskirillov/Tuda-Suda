@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { Icon } from '@/components/Icon';
 import { useAuthStore } from '@/stores/authStore';
 import styles from './auth.module.css';
 
@@ -10,6 +11,7 @@ export function UserMenu() {
   const user = useAuthStore((state) => state.user);
   const restoreSession = useAuthStore((state) => state.restoreSession);
   const signOut = useAuthStore((state) => state.signOut);
+  const summaryRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     void restoreSession();
@@ -17,25 +19,40 @@ export function UserMenu() {
 
   if (!ready) return null;
 
+  if (!user) {
+    return (
+      <Link className={styles.menuAction} href="/login">
+        <Icon name="person" />
+        Войти
+      </Link>
+    );
+  }
+
   return (
-    <div className={styles.menu} aria-label="Аккаунт">
-      {user ? (
-        <>
-          <span className={styles.userName} title={user.name}>
-            {user.name}
-          </span>
-          <Link className={styles.menuAction} href="/trips">
-            Поездки
-          </Link>
-          <button className={styles.menuAction} type="button" onClick={signOut}>
-            Выйти
-          </button>
-        </>
-      ) : (
-        <Link className={styles.menuAction} href="/login">
-          Войти
-        </Link>
-      )}
-    </div>
+    <details
+      className={styles.menu}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          event.currentTarget.open = false;
+        }
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && event.currentTarget.open) {
+          event.currentTarget.open = false;
+          summaryRef.current?.focus();
+        }
+      }}
+    >
+      <summary ref={summaryRef} className={styles.menuAction}>
+        <span className={styles.avatar} aria-hidden="true">
+          {Array.from(user.name.trim())[0]?.toLocaleUpperCase('ru') || '·'}
+        </span>
+        <span className={styles.userName}>{user.name}</span>
+        <Icon name="chevron" />
+      </summary>
+      <div className={`${styles.dropdown} enter`}>
+        <button className="btn-ghost" type="button" onClick={signOut}>Выйти</button>
+      </div>
+    </details>
   );
 }

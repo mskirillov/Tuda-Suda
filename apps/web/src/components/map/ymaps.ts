@@ -1,3 +1,5 @@
+import type { Theme } from '@/lib/theme';
+
 interface MapLocation {
   center: [number, number];
   zoom: number;
@@ -7,6 +9,7 @@ export interface YandexMapInstance {
   addChild(child: object): void;
   removeChild(child: object): void;
   setLocation(location: MapLocation): void;
+  update(props: { theme: Theme }): void;
   destroy(): void;
 }
 
@@ -14,7 +17,7 @@ export interface YandexMapsApi {
   ready: Promise<unknown>;
   YMap: new (
     container: HTMLElement,
-    props: { location: MapLocation },
+    props: { location: MapLocation; theme: Theme },
   ) => YandexMapInstance;
   YMapDefaultSchemeLayer: new () => object;
   YMapDefaultFeaturesLayer: new () => object;

@@ -5,7 +5,8 @@
 }
 
 .list {
-  margin-top: 12px;
+  gap: 0.65rem;
+  margin-top: 0.8rem;
 }
 
 .list > p,
@@ -27,7 +28,24 @@
 .cityForm {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
+  align-items: end;
+  gap: 0.25rem 0.4rem;
+}
+
+.cityForm label {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.cityForm label svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  color: var(--tint-text);
 }
 
 .cityForm input {
@@ -36,20 +54,44 @@
 
 .card {
   position: relative;
-  padding: 10px 12px;
+  padding: 0.7rem 0.8rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--control-radius);
   background: var(--surface);
   overflow-wrap: anywhere;
+  transition: background-color var(--motion), border-color var(--motion),
+    box-shadow var(--motion);
 }
 
 .card:hover {
-  border-color: var(--focus);
+  border-color: var(--tint-text);
+  box-shadow: var(--shadow-sm);
 }
 
 .selected {
-  border-color: var(--yellow);
-  box-shadow: 0 0 0 1px var(--yellow);
+  border-color: var(--tint-text);
+  background: var(--tint);
+  box-shadow: inset 3px 0 var(--tint-text);
+}
+
+.results {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0 0.1rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.results span {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--tint-text);
+  font-variant-numeric: tabular-nums;
 }
 
 .top {
@@ -76,7 +118,7 @@
 .select::after {
   position: absolute;
   inset: 0;
-  border-radius: var(--radius);
+  border-radius: var(--control-radius);
   content: '';
 }
 
@@ -90,8 +132,13 @@
 }
 
 .rating {
+  max-width: 100%;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--tint-text);
+  font-size: 0.75rem;
   font-weight: 700;
-  white-space: nowrap;
 }
 
 .meta,
@@ -118,8 +165,8 @@
 .badges span {
   padding: 2px 6px;
   border-radius: 8px;
-  background: var(--bg);
-  color: var(--text);
+  background: var(--surface-soft);
+  color: var(--muted);
 }
 
 .actions {
@@ -151,9 +198,11 @@
 
 .tripPicker {
   width: 100%;
-  padding: 8px;
+  padding: 0.55rem;
   border: 1px solid var(--line);
   border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .tripOptions {

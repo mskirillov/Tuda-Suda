@@ -8,6 +8,7 @@ import type {
   ChatCompletionMessage,
   ChatCompletionMessageParam,
   ChatCompletionTool,
+  ChatCompletionToolChoiceOption,
 } from 'openai/resources/chat/completions';
 import { env } from '../config/env';
 
@@ -25,6 +26,7 @@ export class LlmService {
   async complete(
     messages: ChatCompletionMessageParam[],
     tools: ChatCompletionTool[],
+    toolChoice: ChatCompletionToolChoiceOption = 'auto',
   ): Promise<ChatCompletionMessage> {
     if (!this.client) {
       throw new ServiceUnavailableException(
@@ -36,7 +38,7 @@ export class LlmService {
       const result = await this.client.chat.completions.create({
         model: env.LLM_MODEL,
         messages,
-        ...(tools.length > 0 ? { tools, tool_choice: 'auto' as const } : {}),
+        ...(tools.length > 0 ? { tools, tool_choice: toolChoice } : {}),
       });
       const message = result.choices?.[0]?.message;
       if (message?.role === 'assistant') return message;
