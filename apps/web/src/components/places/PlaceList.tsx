@@ -7,6 +7,7 @@ import {
   type SemanticSearchParams,
 } from '@tuda-suda/contracts';
 import { Filters } from '@/components/filters/Filters';
+import { Icon } from '@/components/Icon';
 import { AddToTripButton } from '@/components/trips/AddToTripButton';
 import { geocode } from '@/lib/api/geo';
 import { searchPlaces, semanticSearch } from '@/lib/api/places';
@@ -149,27 +150,29 @@ export function PlaceList() {
   return (
     <div className={styles.list}>
       <form className={styles.cityForm} onSubmit={handleCitySubmit}>
+        <label htmlFor="places-city"><Icon name="pin" /> Город</label>
         <input
-          aria-label="Город"
+          id="places-city"
           className="input"
           maxLength={200}
           onChange={(event) => setCity(event.target.value)}
-          placeholder="Город, например Москва"
+          placeholder="Например, Казань"
           required
           value={city}
         />
         <button className="btn" type="submit" disabled={loading}>
-          Найти
+          <Icon name="search" /> Найти
         </button>
       </form>
       <form className={styles.cityForm} onSubmit={handleSemanticSubmit}>
+        <label htmlFor="places-meaning"><Icon name="spark" /> Поиск по смыслу</label>
         <input
-          aria-label="Поиск по смыслу"
+          id="places-meaning"
           className="input"
           name="description"
           maxLength={300}
           minLength={2}
-          placeholder="Например, тихое кафе с розетками"
+          placeholder="Тихое кафе"
           required
         />
         <button className="btn" type="submit" disabled={loading}>
@@ -202,6 +205,9 @@ export function PlaceList() {
         <p className="muted" role="status">
           {EMPTY_RESULT[resultMode]}
         </p>
+      )}
+      {places.length > 0 && (
+        <div className={styles.results}>В списке <span>{places.length}</span></div>
       )}
       {places.length > 0 && (
         <ul className={styles.items} aria-label="Найденные места">

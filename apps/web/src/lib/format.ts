@@ -12,11 +12,8 @@ export function formatRating(rating: number | null, source?: Place['ratingSource
   }
 
   const score = rating.toFixed(1);
-  if (source === 'service_demo') {
+  if (source === 'service_demo' || source === 'team') {
     return `Оценка сервиса · ★ ${score.replace('.', ',')}`;
-  }
-  if (source === 'team') {
-    return `Оценка команды · ★ ${score.replace('.', ',')}`;
   }
 
   return source === 'yandex' ? `★ ${score.replace('.', ',')} · Яндекс Карты` : `★ ${score}`;

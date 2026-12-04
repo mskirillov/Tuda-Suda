@@ -1,17 +1,58 @@
 .page {
   width: min(100%, 72rem);
   margin-inline: auto;
-  padding: clamp(16px, 4vw, 36px);
+  padding: clamp(16px, 4vw, 44px);
 }
 
 .page h1 {
-  margin: 0 0 12px;
+  margin: 0;
+  font-size: clamp(1.9rem, 4vw, 3.25rem);
+  line-height: 1.1;
+  letter-spacing: -0.05em;
   overflow-wrap: anywhere;
 }
 
 .page h2 {
   margin: 0 0 12px;
   font-size: 1.125rem;
+}
+
+.hero {
+  display: grid;
+  justify-items: start;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+  padding: clamp(1rem, 3.5vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) + 10px);
+  background: linear-gradient(120deg, var(--tint), var(--surface) 72%);
+}
+
+.heroIcon {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border-radius: 0.8rem;
+  background: var(--pine);
+  color: var(--yellow);
+}
+
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: 0.7rem;
+  margin-top: 1rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.empty p {
+  margin: 0;
+  color: var(--muted);
 }
 
 .create {
@@ -50,10 +91,27 @@
   list-style: none;
 }
 
+.catalog {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+.catalog li {
+  transition: border-color var(--motion), box-shadow var(--motion);
+}
+
+.catalog li:hover {
+  border-color: var(--tint-text);
+  box-shadow: var(--shadow);
+}
+
 .tripLink,
-.actionLink,
 .back {
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--tint-text);
+  font-weight: 700;
+  text-underline-offset: 0.2em;
 }
 
 .tripLink {
@@ -61,8 +119,8 @@
 }
 
 .back {
-  display: inline-block;
-  margin-bottom: 12px;
+  min-height: 2.75rem;
+  margin-bottom: 0.65rem;
 }
 
 .meta {
@@ -72,7 +130,7 @@
 }
 
 .datesEditor {
-  margin-top: 12px;
+  width: 100%;
 }
 
 .datesForm {
@@ -112,7 +170,7 @@
 
 .tripMap {
   display: flex;
-  min-height: 360px;
+  min-height: 400px;
 }
 
 .danger {
@@ -122,8 +180,10 @@
 
 .calendar {
   margin-top: 24px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
+  padding: clamp(0.75rem, 2.5vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-soft);
 }
 
 .calendarHeader {
@@ -169,7 +229,8 @@
   align-items: end;
   padding: 12px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--control-radius);
+  background: var(--surface);
 }
 
 .visitForm strong,

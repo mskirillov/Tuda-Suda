@@ -12,10 +12,16 @@ import styles from './chat.module.css';
 export function MessageBubble({ message }: { message: ChatMessage }) {
   const selectedId = useMapStore((state) => state.selectedId);
   const mine = message.role === 'user';
+  const places = message.places;
+  const hasCatalogCards =
+    !mine &&
+    places.length > 0 &&
+    places.every((place) => place.yandexSearchExpiresAt === undefined);
+  const text = hasCatalogCards ? 'Вот что нашлось в каталоге.' : message.content;
 
   function showPlace(place: Place) {
     const { setPlaces, select, setCenter } = useMapStore.getState();
-    setPlaces(message.places);
+    setPlaces(places);
     select(place.id);
     setCenter({ lat: place.lat, lon: place.lon });
   }
@@ -25,10 +31,10 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
       aria-label={mine ? 'Вы' : 'Ассистент'}
       className={`${styles.bubble} ${mine ? styles.mine : styles.assistant}`}
     >
-      <p className={styles.text}>{message.content}</p>
-      {message.places.length > 0 && (
+      <p className={styles.text}>{text}</p>
+      {places.length > 0 && (
         <ul className={styles.places} aria-label="Места из ответа">
-          {message.places.map((place) => {
+          {places.map((place) => {
             const check = formatCheck(place.avgCheck);
             const address = place.address.trim() || place.city;
             const description = place.description?.trim();

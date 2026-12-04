@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { startTransition, useEffect } from 'react';
+import { Icon } from '@/components/Icon';
 import styles from './error-pages.module.css';
 
 export default function PageError({
@@ -26,7 +27,8 @@ export default function PageError({
 
   return (
     <main className={styles.screen}>
-      <div className={styles.panel}>
+      <div className={`${styles.panel} enter`}>
+        <span className={styles.mark}><Icon name="info" /></span>
         <h1>Не удалось открыть страницу</h1>
         <button className={styles.action} type="button" onClick={retry}>
           Попробовать снова

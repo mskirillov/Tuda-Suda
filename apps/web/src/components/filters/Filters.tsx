@@ -7,6 +7,7 @@ import {
   PlaceCategorySchema,
   type SearchPlacesParams,
 } from '@tuda-suda/contracts';
+import { Icon } from '@/components/Icon';
 import styles from './Filters.module.css';
 
 const CUISINES = [
@@ -48,8 +49,10 @@ export function Filters({ loading, onApply }: FiltersProps) {
 
   return (
     <details className={styles.panel}>
-      <summary className={styles.summary}>Фильтры</summary>
-      <form className={styles.form} onSubmit={handleSubmit}>
+      <summary className={styles.summary}>
+        <Icon name="sliders" /> Фильтры <span><Icon name="chevron" /></span>
+      </summary>
+      <form className={`${styles.form} enter`} onSubmit={handleSubmit}>
         <label className={styles.field}>
           Категория
           <select className="input" name="category" defaultValue="">

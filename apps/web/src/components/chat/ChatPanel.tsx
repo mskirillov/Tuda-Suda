@@ -2,6 +2,7 @@
 
 import { CHAT_SUGGESTIONS } from '@tuda-suda/contracts';
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from '@/components/Icon';
 import { USE_MOCKS } from '@/lib/config';
 import { rememberGuestConversation } from '@/lib/guestChatHistory';
 import { useAuthStore } from '@/stores/authStore';
@@ -85,7 +86,7 @@ function ChatPanelContent() {
               type="button"
               onClick={startNewChat}
             >
-              Новый чат
+              <Icon name="plus" /> Новый чат
             </button>
           )}
         </div>
@@ -98,6 +99,8 @@ function ChatPanelContent() {
       >
         {messages.length === 0 && status !== 'opening' && (
           <div className={styles.empty}>
+            <div className={styles.welcomeIcon}><Icon name="compass" /></div>
+            <h3>Куда сегодня?</h3>
             <p>Спросите, куда сходить, или выберите подсказку.</p>
             <div className={styles.suggestions}>
               {CHAT_SUGGESTIONS.map((message) => (
@@ -108,7 +111,7 @@ function ChatPanelContent() {
                   disabled={!ready || busy}
                   onClick={() => submit(message)}
                 >
-                  {message}
+                  <Icon name="spark" /> <span>{message}</span>
                 </button>
               ))}
             </div>
@@ -157,7 +160,7 @@ function ChatPanelContent() {
           className="input"
           value={draft}
           maxLength={1000}
-          placeholder="Например: тихое кафе с десертами"
+          placeholder="Напишите запрос"
           onChange={(event) => setDraft(event.target.value)}
         />
         <button

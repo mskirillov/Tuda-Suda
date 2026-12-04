@@ -1,5 +1,8 @@
 import Link from 'next/link';
 import { UserMenu } from '@/components/auth/UserMenu';
+import { Icon } from '@/components/Icon';
+import { PlannerNav } from '@/components/layout/PlannerNav';
+import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import styles from './AppShell.module.css';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -7,12 +10,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className={styles.shell}>
       <header className={styles.header}>
         <Link href="/" className={styles.logo}>
-          Туда<span>·</span>Сюда
+          <span className={styles.brandIcon}><Icon name="compass" /></span>
+          <span>Туда<b>·</b>Сюда</span>
         </Link>
-        <Link href="/about" className={styles.about}>
-          О проекте
-        </Link>
-        <UserMenu />
+        <PlannerNav />
+        <div className={styles.account}>
+          <ThemeToggle />
+          <UserMenu />
+        </div>
       </header>
       <div className={styles.content}>{children}</div>
       <footer className={styles.attribution}>
